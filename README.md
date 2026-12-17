@@ -2,20 +2,20 @@
 
 **Play a [Clockgrove](https://github.com/clockgrove/clockgrove) world in words: look around, move, talk to its inhabitants and act, from any agent harness over MCP, and later from a web chat page.**
 
-Think Zork, except the world is alive. Its inhabitants perceive, decide and talk on their own, and the world keeps going whether you look or not. This client gives a player a text view of it: you type what you want to do, the world answers, and you read what happened.
+Think Zork, except the world is alive. Its inhabitants perceive, decide and talk on their own, and the world keeps going whether you look or not. This repository is an MCP server that gives a player a text view of it, and later a web chat page: you type what you want to do, the world answers, and you read what happened.
 
-The world is the engine's. The client holds no world state and makes none up: everything you read comes from the engine's answers. The AI the client runs only turns your words into requests the engine understands and the engine's results into prose. It connects to a running world with a token from the game's own identity provider, and the world checks that token on every request.
+The world is the engine's. The MCP server holds no world state and makes none up: everything you read comes from the engine's answers. Your harness's AI, or the web page's own, only turns your words into requests the engine understands and the engine's results into prose. It connects to a running world with a token from the game's own identity provider, and the world checks that token on every request.
 
 ## How it fits
 
 ```text
- your world pack ──▶  Clockgrove engine  ◀── protocol ──▶  this text client    (players, in words)
+ your world pack ──▶  Clockgrove engine  ◀── protocol ──▶  this MCP server     (players, in words)
                       simulation, journal,                  clockgrove/console  (world owners)
                       runtime, AI agents                    clockgrove/threejs  (browser players)
                                                             clockgrove/godot    (Godot games)
 ```
 
-The engine has no UI. This is one of its clients and uses only the engine's TypeScript client SDK and its HTTP protocol. The engine never depends on it.
+The engine has no UI. To the engine this MCP server is one more client: it uses only the engine's TypeScript client SDK and its HTTP protocol. The engine never depends on it.
 
 ## Status
 
@@ -27,13 +27,13 @@ You need [Node.js 24.21.0](https://nodejs.org/) with Corepack; [mise](https://mi
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile --ignore-scripts   # the client and the engine's SDK, @clockgrove/client, from npm
+pnpm install --frozen-lockfile --ignore-scripts   # the MCP server and the engine's SDK, @clockgrove/client, from npm
 pnpm check   # format, import boundaries and types
 pnpm test    # tests
 pnpm build   # dist/
 ```
 
-The client builds against `@clockgrove/client` at one exact version in [`package.json`](package.json), and runs its local world from one engine commit, named in [`CLOCKGROVE_COMMIT`](CLOCKGROVE_COMMIT) (`bash scripts/clockgrove.sh fetch`). [AGENTS.md](AGENTS.md) has the rules for human and agent contributors alike.
+The MCP server builds against `@clockgrove/client` at one exact version in [`package.json`](package.json), and runs its local world from one engine commit, named in [`CLOCKGROVE_COMMIT`](CLOCKGROVE_COMMIT) (`bash scripts/clockgrove.sh fetch`). [AGENTS.md](AGENTS.md) has the rules for human and agent contributors alike.
 
 ## Help, security and licence
 
