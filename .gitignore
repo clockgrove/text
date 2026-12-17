@@ -1,0 +1,7 @@
+/.clockgrove/
+node_modules/
+/.turbo/
+dist/
+*.tsbuildinfo
+.env
+.env.*

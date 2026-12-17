@@ -1,0 +1,4 @@
+# The org's own packages (the engine's SDK) publish with provenance from Clockgrove's CI; a client
+# adopts a new SDK version the day it ships, so pnpm's minimum release age does not hold them back.
+minimumReleaseAgeExclude:
+  - "@clockgrove/*"
