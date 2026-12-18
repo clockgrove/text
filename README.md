@@ -23,7 +23,7 @@ This is early, pre-1.0 software with no release. Issues are welcome. Pull reques
 
 ## Develop
 
-You need [Node.js 24.21.0](https://nodejs.org/) with Corepack; [mise](https://mise.jdx.dev/) installs the right Node.js and pnpm from `mise.toml`.
+You need [Node.js 26.15.0](https://nodejs.org/) with Corepack; [mise](https://mise.jdx.dev/) installs the right Node.js and pnpm from `mise.toml`.
 
 ```bash
 corepack enable
