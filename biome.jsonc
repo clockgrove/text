@@ -12,7 +12,7 @@
       "scripts/**/*.mjs",
       "!!**/node_modules",
       "!!**/dist",
-      "!!.clockgrove"
+      "!!test/world/pack"
     ]
   },
   "formatter": {

@@ -1,0 +1,48 @@
+format: world-brief/1
+name: Ferry landing
+pitch: A ferry keeper tends a quiet river landing while a visitor looks around and talks.
+view:
+  dimension: 2d
+  camera: overhead
+  size: [1000, 1000]
+look:
+  preset: neutral
+  mood: calm
+  light: daylight
+player:
+  id: landing.visitor
+  sentence: A visitor exploring the ferry landing.
+  sheet: ""
+actors:
+  - id: landing.keeper
+    sentence: A ferry keeper who eats, drinks and minds the landing.
+    personality: Patient and talkative.
+    voice:
+      source: designed
+      style: Warm and unhurried.
+landmarks:
+  - id: landing.bell
+    sentence: A ferry bell under a small roof that offers shelter from rain.
+    at: [300, 100]
+    roles: [shelter, conversation]
+  - id: landing.pantry
+    sentence: A pantry with a little food for the keeper.
+    at: [100, 100]
+    roles: [food]
+  - id: landing.well
+    sentence: A well of fresh water by the jetty.
+    at: [200, 100]
+    roles: [water]
+path:
+  sentence: A boardwalk between the pantry, the well and the bell.
+  reaches: [landing.pantry, landing.well, landing.bell]
+quest:
+  - when: The keeper needs food, water or shelter from rain.
+    wakes: [landing.keeper]
+    cues: [landing.pantry, landing.well, landing.bell]
+sound: River water against the jetty and a bell in the wind.
+bar: living-world
+target:
+  engine: web
+  platform: browser
+  world: in-page

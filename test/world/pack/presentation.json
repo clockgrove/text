@@ -1,0 +1,1 @@
+{"bindings":[{"at":[0,0],"id":"brief.player","placeholder":"box"},{"at":[0,0],"id":"brief.actor-1","placeholder":"box"},{"at":[300,100],"id":"brief.landmark-1","placeholder":"box"},{"at":[100,100],"id":"brief.landmark-2","placeholder":"box"},{"at":[200,100],"id":"brief.landmark-3","placeholder":"box"}],"format":"clockgrove.graybox/1"}

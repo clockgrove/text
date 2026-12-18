@@ -1,0 +1,1 @@
+{"entries":[{"actorId":"brief.player","effectiveAt":{"$bigint":"0"},"kind":"memory","ref":"scripted:brief-origin","targetObjectId":"brief.landmark-1","value":0}],"schemaVersion":1,"type":"clockgrove.scripted-cognition"}

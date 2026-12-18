@@ -1,0 +1,1 @@
+{"archetype":{"id":"brief.mobile","version":1},"capabilities":[{"id":"brief.inspect","version":1}],"id":"brief.player","overrides":[{"state":{"aversions":[],"communicationStyle":"neutral","preferences":[],"traits":[]},"type":"clockgrove.personality","version":1}],"placement":{"coordinates":[{"$bigint":"0"},{"$bigint":"0"}],"space":{"id":"brief.map","version":1}},"traits":[]}
