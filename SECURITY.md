@@ -6,7 +6,7 @@ Do not report a suspected vulnerability in a public issue, pull request or discu
 
 ## What to include
 
-- the commit you tested, and the engine commit it pinned (`CLOCKGROVE_COMMIT`);
+- the commit you tested, and the versions of `@clockgrove/client` and `clockgrove` it pinned (`package.json`);
 - the affected tool or path;
 - the steps that reproduce the problem, with synthetic data;
 - the behavior you expected and the behavior you observed;

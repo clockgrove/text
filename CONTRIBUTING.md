@@ -6,9 +6,9 @@ The text client is licensed under the [MIT License](LICENSE). Contributions are 
 
 ## Before you start
 
-- Set up a checkout with the [Try it](README.md#try-it) steps. `pnpm install` brings the engine's SDK from npm, which is all `pnpm check`, `pnpm test` and `pnpm build` need; `bash scripts/clockgrove.sh fetch` is needed only to start a local world.
+- Set up a checkout with the [Develop](README.md#develop) steps. `pnpm install` brings the engine's SDK and its world toolchain from npm, which is all `pnpm check`, `pnpm test` and `pnpm build` need; a local world also needs PostgreSQL 18 with pgvector on `PATH`.
 - Read [AGENTS.md](AGENTS.md) for the repository rules. They apply to human and agent contributors alike.
-- A change the engine must make first (a protocol route, a contract, a world the tests can start) is an issue on [clockgrove/clockgrove](https://github.com/clockgrove/clockgrove/issues). The text client then moves `CLOCKGROVE_COMMIT` to the commit that has it.
+- A change the engine must make first (a protocol route, a contract, a world the tests can start) is an issue on [clockgrove/clockgrove](https://github.com/clockgrove/clockgrove/issues). The text client then moves `@clockgrove/client` and `clockgrove` to the release that has it.
 
 ## Issues
 
