@@ -27,13 +27,19 @@ You need [Node.js 24.21.0](https://nodejs.org/) with Corepack; [mise](https://mi
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile --ignore-scripts   # the MCP server and the engine's SDK, @clockgrove/client, from npm
+pnpm install --frozen-lockfile --ignore-scripts   # the MCP server, the engine's SDK and its world toolchain, from npm
 pnpm check   # format, import boundaries and types
 pnpm test    # tests
 pnpm build   # dist/
 ```
 
-The MCP server builds against `@clockgrove/client` at one exact version in [`package.json`](package.json), and runs its local world from one engine commit, named in [`CLOCKGROVE_COMMIT`](CLOCKGROVE_COMMIT) (`bash scripts/clockgrove.sh fetch`). [AGENTS.md](AGENTS.md) has the rules for human and agent contributors alike.
+The MCP server builds against the engine's SDK, `@clockgrove/client`, and runs its local world with the engine's toolchain, `clockgrove`, each at one exact version in [`package.json`](package.json). `pnpm check`, `pnpm test` and `pnpm build` need nothing else. Only a local world also needs [PostgreSQL 18](https://www.postgresql.org/) with [pgvector](https://github.com/pgvector/pgvector) 0.8 on `PATH`:
+
+```bash
+pnpm exec clockgrove world dev --pack test/world/pack --port 0   # a local world on this repository's test pack
+```
+
+[AGENTS.md](AGENTS.md) has the rules for human and agent contributors alike.
 
 ## Help, security and licence
 

@@ -1,9 +1,8 @@
 // The text client's dependency rule (AGENTS.md): it talks to the engine only through @clockgrove/client,
 // the SDK the engine publishes on npm, and the protocol. The client's source imports nothing else from
 // the engine, and beside Node.js's built-ins nothing else at all until a pull request names a new
-// package here. No source, test, script or config imports a path in the engine checkout (.clockgrove/)
-// or another engine package, and no Vitest config names the checkout (an alias of `vitest` to the
-// engine's copy, say): a local world is the engine's world command, run as a process
+// package here. No source, test, script or config imports another engine package or the world
+// toolchain (`clockgrove`): a local world is the toolchain's world command, run as a process
 // (tools/local-world.mjs). Run by `pnpm check`.
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,12 +13,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = path.join(root, "src");
 const APP_PACKAGES = new Set(["@clockgrove/client"]);
 const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/u;
-const CONFIG = /^vite(?:st)?(?:\.[\w-]+)*\.config\.[cm]?[jt]s$/u;
-const SKIPPED = new Set(["node_modules", "dist", ".clockgrove", ".git"]);
+const SKIPPED = new Set(["node_modules", "dist", ".git"]);
 
-/** The source files under `directory`, outside dependencies, builds and the engine checkout. */
+/** The source files under `directory`, outside dependencies and builds; none when it does not exist. */
 async function files(directory, recursive = true) {
-  const entries = await readdir(directory, { withFileTypes: true, recursive });
+  const entries = await readdir(directory, { withFileTypes: true, recursive }).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
   return entries
     .filter(
       (entry) =>
@@ -80,17 +81,11 @@ for (const file of everywhere) {
   const source = await readFile(file, "utf8");
   const name = path.relative(root, file);
   for (const { specifier } of imports(file, source)) {
-    const engine = /^@clockgrove\/(?!client$)/u.test(specifier);
-    const target = specifier.startsWith(".")
-      ? path.relative(root, path.resolve(path.dirname(file), specifier))
-      : specifier;
-    if (engine || target.split(/[\\/]/u).includes(".clockgrove"))
+    if (/^@clockgrove\/(?!client$)|^clockgrove(?:\/|$)/u.test(specifier))
       problems.push(
         `${name}: imports ${specifier}; reach the engine through @clockgrove/client or its world command`,
       );
   }
-  if (CONFIG.test(path.basename(file)) && source.includes(".clockgrove"))
-    problems.push(`${name}: a Vite or Vitest config names the engine checkout (.clockgrove)`);
 }
 if (problems.length > 0) {
   process.stderr.write(`Dependency boundary broken:\n${problems.join("\n")}\n`);

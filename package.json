@@ -14,13 +14,15 @@
     "build": "tsc --project tsconfig.build.json"
   },
   "dependencies": {
-    "@clockgrove/client": "0.1.0"
+    "@clockgrove/client": "0.4.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
+    "clockgrove": "0.4.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
   }
 }
