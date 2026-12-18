@@ -1,10 +1,9 @@
 name: CI
 
 # The fast tier, on every pull request and merge-queue entry: licence metadata (REUSE 3.3), then,
-# against the engine's SDK as published on npm (no engine checkout), `pnpm check` (Biome, the
-# dependency boundary, type-check), `pnpm test` (unit and contract tests) and `pnpm build`. The
-# browser journeys need the engine checkout, PostgreSQL and the pinned Chromium and run in
-# browser.yml, not here.
+# against the engine's SDK and world toolchain as published on npm, `pnpm check` (Biome, the
+# dependency boundary, type-check), `pnpm test` (unit and contract tests) and `pnpm build`. Tests
+# that need a local world (PostgreSQL with pgvector) or a browser run in their own workflow, not here.
 on:
   pull_request:
   merge_group:
