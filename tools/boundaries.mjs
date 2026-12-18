@@ -15,9 +15,12 @@ const APP_PACKAGES = new Set(["@clockgrove/client"]);
 const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/u;
 const SKIPPED = new Set(["node_modules", "dist", ".git"]);
 
-/** The source files under `directory`, outside dependencies and builds. */
+/** The source files under `directory`, outside dependencies and builds; none when it does not exist. */
 async function files(directory, recursive = true) {
-  const entries = await readdir(directory, { withFileTypes: true, recursive });
+  const entries = await readdir(directory, { withFileTypes: true, recursive }).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
   return entries
     .filter(
       (entry) =>
