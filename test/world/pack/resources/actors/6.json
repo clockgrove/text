@@ -1,0 +1,1 @@
+{"archetype":{"id":"landing.hammer-kind","version":1},"capabilities":[],"id":"landing.hammer","overrides":[],"placement":{"coordinates":[{"$bigint":"5"},{"$bigint":"5"}],"space":{"id":"landing.boathouse","version":1}},"traits":[]}

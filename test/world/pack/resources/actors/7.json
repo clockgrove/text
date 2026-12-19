@@ -1,0 +1,1 @@
+{"archetype":{"id":"landing.bell-kind","version":1},"capabilities":[],"id":"landing.bell","overrides":[],"placement":{"coordinates":[{"$bigint":"5"},{"$bigint":"5"}],"space":{"id":"landing.belfry","version":1}},"traits":[]}

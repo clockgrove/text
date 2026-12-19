@@ -1,3 +1,6 @@
+# `clockgrove pack from-brief` does not emit the visitor variant. These pack files are
+# hand-added and are lost on regeneration: game.json, policies/3.json (visitor policy),
+# spaces/2-5.json, archetypes/3-4.json, actors/6-7.json, plus their manifest entries.
 format: world-brief/1
 name: Ferry landing
 pitch: A ferry keeper tends a quiet river landing while a visitor looks around and talks.
