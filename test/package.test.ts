@@ -63,8 +63,11 @@ test("the dry run shows the staged package's name, version and file list", () =>
     .filter(Boolean)
     .map((entry) => entry.replace(/^package\//u, ""));
   expect(files).toContain("dist/cli.js");
+  expect(files).toContain("dist/view/index.html");
   for (const file of files) {
-    expect(file).toMatch(/^(?:dist\/[\w./-]+(?:\.js|\.d\.ts)|LICENSE|README\.md|package\.json)$/u);
+    expect(file).toMatch(
+      /^(?:dist\/[\w./-]+(?:\.js|\.d\.ts)|dist\/view\/index\.html|LICENSE|README\.md|package\.json)$/u,
+    );
     expect(dryRun).toContain(file);
   }
   expect(dryRun).toContain("@clockgrove/mcp");
