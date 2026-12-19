@@ -1,5 +1,6 @@
 // The MCP server: one action tool and three read-only tools over a shared set of games, the play view as an
 // MCP App with its app-only tools, served over stdio or stateless streamable HTTP beside the standalone page.
+import { readFileSync } from "node:fs";
 import {
   createServer as createHttp,
   request as httpRequest,
@@ -27,6 +28,10 @@ declare global {
   // The MCP SDK's types name the DOM's HeadersInit, which this Node-only build's libraries leave out.
   type HeadersInit = Headers | Record<string, string> | [string, string][];
 }
+
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 const thing = z.object({ id: z.string(), name: z.string() });
 const outputSchema = {
@@ -90,7 +95,7 @@ export function createServer(
   playerToken?: string,
   internal: { readonly viewOrigin?: string } = {},
 ): McpServer {
-  const server = new McpServer({ name: "clockgrove-text", version: "0.0.0" });
+  const server = new McpServer({ name: "clockgrove-mcp", version });
   const viewOrigin = internal.viewOrigin ?? games.origin;
   const csp = { connectDomains: worldConnectOrigins(viewOrigin) };
   registerAppResource(

@@ -25,7 +25,7 @@ let client: Client | undefined;
 const answers: Answer[] = [];
 
 beforeAll(async () => {
-  stateDirectory = await temporaryDirectory("clockgrove-text-play-");
+  stateDirectory = await temporaryDirectory("clockgrove-mcp-play-");
   ({ world: localWorld, ready } = await world(stateDirectory));
   server = await startHttpServer({ origin: ready.origin, port: 0, host: "127.0.0.1" });
   client = await connectHttp(server.url);

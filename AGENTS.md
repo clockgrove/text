@@ -1,6 +1,6 @@
 # Clockgrove text development instructions
 
-This repository is Clockgrove's text play: a public, MIT-licensed MCP server and its play view (an MCP App, and the same page served at `/`), through which a player looks, moves, talks and acts in a world through text alone. Call it the MCP server (or the play view, or the web page), not a client: to the engine it is a client, but to the player and their harness it is a server. Tokens come from the game's identity provider: it issues none and signs no one in. The owner tools live in [clockgrove/console](https://github.com/clockgrove/console) and the 3D player client in [clockgrove/threejs](https://github.com/clockgrove/threejs); do not add them here.
+This repository is Clockgrove's text play: a public, MIT-licensed MCP server, published on npm as `@clockgrove/mcp`, and its play view (an MCP App, and the same page served at `/`), through which a player looks, moves, talks and acts in a world through text alone. Call it the MCP server (or the play view, or the web page), not a client: to the engine it is a client, but to the player and their harness it is a server. Tokens come from the game's identity provider: it issues none and signs no one in. The owner tools live in [clockgrove/console](https://github.com/clockgrove/console) and the 3D player client in [clockgrove/threejs](https://github.com/clockgrove/threejs); do not add them here.
 
 ## The engine boundary
 
@@ -17,7 +17,7 @@ This repository is Clockgrove's text play: a public, MIT-licensed MCP server and
 
 - **Pre-release means no backward compatibility.** When the engine changes a route or a contract, move the package versions and change the client in the same pull request. No shims, fallbacks for an older engine or version checks.
 - **Hard razor on tests.** Keep a test only when it proves real user-visible behaviour through the real path. No test file runs longer than 60 s (`test/test-file-limit.mjs`).
-- **Keep CI light.** `ci.yml` (every pull request and merge-queue entry) runs only the fast jobs: REUSE, and in its checks job `pnpm check`, `pnpm test`, `pnpm build` and `pnpm journeys` (the browser journeys, by the owner's decision of 2026-12-19).
+- **Keep CI light.** `ci.yml` (every pull request and merge-queue entry) runs only the fast jobs: REUSE, in its checks job `pnpm check`, `pnpm test`, `pnpm build` and `pnpm journeys` (the browser journeys, by the owner's decision of 2026-12-19), and the installed package's test on Node 24 (`node24`).
 - **Pin every Action by its full commit SHA** with its version in a comment, on the engine's runner image (`ubuntu-26.04`).
 - **Credentials stay in memory.** A player's token is never written to storage, a URL or a log, and never read from a URL.
 - Run every command through `mise exec --` (or an activated mise shell): `mise.toml` pins Node.js and pnpm.
@@ -30,6 +30,7 @@ This repository is Clockgrove's text play: a public, MIT-licensed MCP server and
 - `pnpm exec clockgrove world dev --pack test/world/pack --port 0`: a local world (PostgreSQL 18 with pgvector on `PATH`).
 - `pnpm check`: Biome, the dependency boundary, type-check.
 - `pnpm test`: the tests in `test/`.
-- `pnpm build`: the compiled server in `dist/` and the play view in `dist/view/index.html`.
+- `pnpm build`: the compiled MCP server in `dist/` and the play view in `dist/view/index.html`.
 - `pnpm dev`: a local world of the test pack and the HTTP server in front of it; prints the page's URL and the local player's token.
 - `pnpm journeys`: the Playwright browser journeys of the play view, with axe accessibility checks (needs `pnpm build`).
+- `node tools/release.mjs dry-run <dir>`: build, pack and `npm publish --dry-run` the package. `.github/workflows/release.yml` publishes it after a merge that raised the version.

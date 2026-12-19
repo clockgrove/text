@@ -1,18 +1,47 @@
 {
-  "name": "@clockgrove/text",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@clockgrove/mcp",
+  "version": "0.1.0",
+  "description": "The MCP server for playing Clockgrove worlds in words.",
+  "keywords": [
+    "clockgrove",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "text-adventure",
+    "interactive-fiction",
+    "game"
+  ],
+  "homepage": "https://github.com/clockgrove/text#readme",
+  "bugs": {
+    "url": "https://github.com/clockgrove/text/issues"
+  },
   "license": "MIT",
+  "author": "Clockgrove",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clockgrove/text.git",
+    "directory": "."
+  },
   "type": "module",
   "bin": {
-    "clockgrove-text": "dist/cli.js"
+    "clockgrove-mcp": "dist/cli.js"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
-    "node": "26.15.0"
+    "node": ">=24.21.0"
   },
   "packageManager": "pnpm@12.9.1",
   "scripts": {
-    "check": "biome check . && node tools/boundaries.mjs && tsc --noEmit --project tsconfig.json && tsc --noEmit --project src/view/tsconfig.json",
+    "check": "biome check . && node tools/boundaries.mjs && node tools/node-floor.mjs && tsc --noEmit --project tsconfig.json && tsc --noEmit --project src/view/tsconfig.json",
     "test": "vitest run --config vitest.config.ts",
     "build": "tsc --project tsconfig.build.json && vite build",
     "dev": "node tools/dev.mjs",
@@ -28,7 +57,7 @@
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.66.1",
-    "@types/node": "26.6.12",
+    "@types/node": "24.19.5",
     "@typescript/native": "npm:typescript@7.0.2",
     "clockgrove": "0.4.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
