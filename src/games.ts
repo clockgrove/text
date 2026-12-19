@@ -80,7 +80,7 @@ class Names {
   see(answer: PrivateGameAnswer): void {
     const { look } = answer;
     if (look.ok) {
-      this.#places.set(look.spaceId, look.name);
+      if (look.spaceId !== undefined) this.#places.set(look.spaceId, look.name);
       for (const entity of look.entities) this.#note(entity.id, entity.name, entity.description);
     }
     for (const thing of answer.found ?? []) this.#note(thing.id, thing.name);
@@ -349,7 +349,11 @@ export class Games {
         const exits = last.look.ok ? last.look.exits : [];
         const exit =
           exits.find((candidate) => candidate.name === command.exit)?.name ??
-          exits.find((candidate) => slug(candidate.destination) === slug(command.exit))?.name ??
+          exits.find(
+            (candidate) =>
+              candidate.destination !== undefined &&
+              slug(candidate.destination) === slug(command.exit),
+          )?.name ??
           command.exit;
         action = { kind: "move", exit };
         done = `You go ${exit}.`;
@@ -436,34 +440,54 @@ export class Games {
         : {
             code: playerCode(why.refusal.code),
             reason: why.refusal.reason,
-            rule: why.refusal.rule,
+            ...(why.refusal.rule === undefined ? {} : { rule: why.refusal.rule }),
           };
     return this.#view(game, answer, {
       outcome: "done",
       message:
         refusal === null
           ? "Nothing has been refused since your last action."
-          : `Last refused: ${refusal.reason} (${refusal.code}; rule: ${refusal.rule}).`,
+          : refusal.rule === undefined
+            ? `Last refused: ${refusal.reason} (${refusal.code}).`
+            : `Last refused: ${refusal.reason} (${refusal.code}; rule: ${refusal.rule}).`,
       why: { refusal, score: answer.score, points: this.#points(game.names, score) },
     });
   }
 
   #points(names: Names, score: PrivateGameWhyScore): string[] {
     const called = (id: string) => names.label(id).id;
+    // The client types every event as {kind}; only points with an id carry the other fields.
     return score.points.map(({ event }) => {
       switch (event.kind) {
         case "sensed":
+          if (!("sense" in event && typeof event.sense === "string")) return "sense something";
           return event.sense === "extinguish" ? "put out" : event.sense;
         case "moved":
-          return `reach ${names.place(event.spaceId)}`;
+          return "spaceId" in event && typeof event.spaceId === "string"
+            ? `reach ${names.place(event.spaceId)}`
+            : "reach a new place";
         case "pickup":
-          return `take ${called(event.objectId)}`;
+          return "objectId" in event && typeof event.objectId === "string"
+            ? `take ${called(event.objectId)}`
+            : "take something";
         case "drop":
-          return `drop ${called(event.objectId)}`;
+          return "objectId" in event && typeof event.objectId === "string"
+            ? `drop ${called(event.objectId)}`
+            : "drop something";
         case "put":
-          return `put ${called(event.objectId)} in ${called(event.containerId)}`;
+          return "objectId" in event &&
+            typeof event.objectId === "string" &&
+            "containerId" in event &&
+            typeof event.containerId === "string"
+            ? `put ${called(event.objectId)} in ${called(event.containerId)}`
+            : "put something away";
         case "use":
-          return `${event.use} ${called(event.targetId)}`;
+          return "use" in event &&
+            typeof event.use === "string" &&
+            "targetId" in event &&
+            typeof event.targetId === "string"
+            ? `${event.use} ${called(event.targetId)}`
+            : "use something";
         case "sound-returned":
           return "a sound returned";
         default:

@@ -39,7 +39,7 @@ const outputSchema = {
       z.object({ code: z.string(), reason: z.string() }),
     ])
     .optional(),
-  exits: z.array(z.object({ name: z.string(), leadsTo: z.string() })).optional(),
+  exits: z.array(z.object({ name: z.string(), leadsTo: z.string().optional() })).optional(),
   things: z.array(thing.extend({ description: z.string() })).optional(),
   carrying: z.array(thing).optional(),
   since: z
@@ -47,7 +47,9 @@ const outputSchema = {
     .optional(),
   why: z
     .object({
-      refusal: z.object({ code: z.string(), reason: z.string(), rule: z.string() }).nullable(),
+      refusal: z
+        .object({ code: z.string(), reason: z.string(), rule: z.string().optional() })
+        .nullable(),
       score: z.number().int(),
       points: z.array(z.string()),
     })

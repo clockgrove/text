@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@clockgrove/client':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.6.0
+        version: 0.6.0
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(supports-color@10.2.2)(zod@4.6.6)
@@ -269,8 +269,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@clockgrove/client@0.4.0':
-    resolution: {integrity: sha512-gTmwOFqB2TXvXveXY0+uuLf9Ek05u4eNXvwFvUdMHnb8l7QNOq9fnp4XjzXWUbhWSSHrk5Ea6gAwO+cKiG/ogw==}
+  '@clockgrove/client@0.6.0':
+    resolution: {integrity: sha512-Yjs3pmLzohesDJ/BNBVKDXkwQB+yxOodiv2/AEBmI9nSKBRt3pkOlEkkWNSi2s55+lzmJZRemsq7hWEQQ68Nkw==}
     engines: {node: '>=22'}
 
   '@cloudflare/kv-asset-handler@0.5.1':
@@ -1828,7 +1828,7 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.10':
     optional: true
 
-  '@clockgrove/client@0.4.0': {}
+  '@clockgrove/client@0.6.0': {}
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 

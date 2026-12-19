@@ -26,7 +26,7 @@ export interface Facts {
   readonly score: number;
   readonly status: "playing" | "won";
   readonly place: Place;
-  readonly exits: readonly { readonly name: string; readonly leadsTo: string }[];
+  readonly exits: readonly { readonly name: string; readonly leadsTo?: string }[];
   readonly things: readonly {
     readonly id: string;
     readonly name: string;
@@ -44,7 +44,7 @@ export interface Why {
   readonly refusal: {
     readonly code: string;
     readonly reason: string;
-    readonly rule: string;
+    readonly rule?: string;
   } | null;
   readonly score: number;
   readonly points: readonly string[];
@@ -105,7 +105,11 @@ export function factsOf(answer: PrivateGameAnswer, label: (id: string) => Label)
     status: answer.outcome,
     place,
     exits: look.ok
-      ? look.exits.map((exit) => ({ name: exit.name, leadsTo: exit.destination }))
+      ? look.exits.map((exit) =>
+          exit.destination === undefined
+            ? { name: exit.name }
+            : { name: exit.name, leadsTo: exit.destination },
+        )
       : [],
     things: look.ok
       ? look.entities.map((entity) => ({ ...named(entity.id), description: entity.description }))
@@ -161,7 +165,7 @@ function factLines(facts: Facts, fit: Fit): string[] {
   lines.push(
     facts.exits.length === 0
       ? "Exits: none."
-      : `Exits: ${list(facts.exits, fit.listMax, (exit) => `${exit.name} (${exit.leadsTo})`, ", ")}.`,
+      : `Exits: ${list(facts.exits, fit.listMax, (exit) => (exit.leadsTo === undefined ? exit.name : `${exit.name} (${exit.leadsTo})`), ", ")}.`,
   );
   if (facts.things.length > 0) {
     const thing = (item: Facts["things"][number]) =>
