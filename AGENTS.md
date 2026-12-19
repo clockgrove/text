@@ -17,7 +17,7 @@ This repository is Clockgrove's text play: a public, MIT-licensed MCP server, pu
 
 - **Pre-release means no backward compatibility.** When the engine changes a route or a contract, move the package versions and change the client in the same pull request. No shims, fallbacks for an older engine or version checks.
 - **Hard razor on tests.** Keep a test only when it proves real user-visible behaviour through the real path. No test file runs longer than 60 s (`test/test-file-limit.mjs`).
-- **Keep CI light.** `ci.yml` (every pull request and merge-queue entry) runs only the fast jobs: REUSE, `pnpm check`, `pnpm test`, `pnpm build`.
+- **Keep CI light.** `ci.yml` (every pull request and merge-queue entry) runs only the fast jobs: REUSE, `pnpm check`, `pnpm test`, `pnpm build`, and the installed package's test on Node 24 (`node24`).
 - **Pin every Action by its full commit SHA** with its version in a comment, on the engine's runner image (`ubuntu-26.04`).
 - **Credentials stay in memory.** A player's token is never written to storage, a URL or a log, and never read from a URL.
 - Run every command through `mise exec --` (or an activated mise shell): `mise.toml` pins Node.js and pnpm.
