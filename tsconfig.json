@@ -2,7 +2,11 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    // @modelcontextprotocol/ext-apps 1.7.5 ships .d.ts files with extensionless relative imports
+    // (rejected under NodeNext) that reference DOM types; this code is checked, its libraries are not.
+    "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "journeys/**/*.ts", "*.config.ts"],
+  "exclude": ["src/view"]
 }

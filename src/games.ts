@@ -179,10 +179,13 @@ type Action = Exclude<
 >;
 
 export class Games {
+  /** The origin of the world these games are played in. */
+  readonly origin: string;
   readonly #client: PrivateGameClient;
   readonly #games = new Map<string, Game>();
 
   constructor(origin: string, fetch?: typeof globalThis.fetch) {
+    this.origin = origin;
     this.#client = new PrivateGameClient(origin, fetch);
   }
 

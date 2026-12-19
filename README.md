@@ -2,7 +2,7 @@
 
 <img src="https://raw.githubusercontent.com/clockgrove/clockgrove/main/assets/brand/clockgrove/web/icon-192.png" width="96" height="96" alt="Clockgrove mark: tree rings with a twig and a leafy branch for clock hands">
 
-**Play a [Clockgrove](https://github.com/clockgrove/clockgrove) world in words, from any agent harness over MCP.**
+**Play a [Clockgrove](https://github.com/clockgrove/clockgrove) world in words, from any agent harness over MCP, or in its play view.**
 
 Think Zork, except the world is alive. Its inhabitants perceive, decide and talk on their own, and the world keeps going whether you look or not. You type what you want to do, the world answers, and you read what happened.
 
@@ -40,6 +40,15 @@ The command words are `look`/`l`, `go <exit>` and the directions `n`, `s`, `e`, 
 
 Every answer is prose plus the facts (where you are, the exits, what you see, what you carry, what you perceived since your last action) within 400 tokens, the same facts as MCP structured content, and one outcome: done, not understood, impossible (with a short code such as `blocked`, `not-here`, `not-carried` or `too-dark`, and the world's sentence), no effect, needs clarification, or ended.
 
+## The play view
+
+The play view is one HTML page, built once into `dist/view/index.html` and delivered two ways:
+
+- As an [MCP App](https://github.com/modelcontextprotocol/ext-apps): `start_game` links the resource `ui://clockgrove/play.html`, which hosts that render MCP Apps show beside the conversation. The view plays through app-only tools (`view_session`, `view_ticket`, `view_act`, `view_state`) that the host keeps from the model.
+- As a page at `/` of the HTTP server, for example `http://127.0.0.1:3333/`.
+
+Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log. The MCP server reads the player's place in the world and asks the world for each short-lived connection ticket with your token; the view opens its live WebSocket straight to the world with that ticket, so the live feed never carries your token, over stdio or HTTP alike. The world's origin must be reachable from where the view runs.
+
 A game played on your own token goes on after the server restarts. A guest game ends when the server restarts, since its guest token is never written anywhere; its id then answers `ended` with the code `guest-game-ended`, and you start a new game.
 
 ## Requirements
@@ -56,7 +65,7 @@ A game played on your own token goes on after the server restarts. A guest game 
                                                             clockgrove/godot    (Godot games)
 ```
 
-The world is the engine's. The server holds no world state and makes none up: everything you read comes from the engine's answers. Your harness's AI only turns your words into requests the engine understands and the engine's results into prose. The world checks the player's token on every request.
+The world is the engine's. The server and its play view hold no world state and make none up: everything you read comes from the engine's answers. Your harness's AI, or the play view's own, only turns your words into requests the engine understands and the engine's results into prose. The world checks the player's token on every request.
 
 The engine has no UI. To the engine this server is one more client: it uses only the engine's TypeScript client SDK and its HTTP protocol. The engine never depends on it.
 
@@ -64,7 +73,7 @@ The engine has no UI. To the engine this server is one more client: it uses only
 
 This is early, pre-1.0 software. Interfaces may change between minor versions before 1.0. Issues are welcome. Pull requests from outside contributors are not accepted before 1.0.
 
-To build and test from a checkout, see [Develop](https://github.com/clockgrove/text/blob/main/CONTRIBUTING.md#develop) in CONTRIBUTING.md. [AGENTS.md](https://github.com/clockgrove/text/blob/main/AGENTS.md) has the rules for human and agent contributors alike.
+To build and test from a checkout, see [Develop](https://github.com/clockgrove/text/blob/main/CONTRIBUTING.md#develop) in CONTRIBUTING.md. `pnpm build` also builds the play view into `dist/view/`, `pnpm dev` runs a local world and the server and prints the page's URL and a player token, and `pnpm journeys` runs the play view's browser journeys (after `pnpm build`; `pnpm exec playwright install chromium` once). [AGENTS.md](https://github.com/clockgrove/text/blob/main/AGENTS.md) has the rules for human and agent contributors alike.
 
 ## Help, security and licence
 

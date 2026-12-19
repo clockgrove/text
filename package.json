@@ -41,21 +41,28 @@
   },
   "packageManager": "pnpm@12.9.1",
   "scripts": {
-    "check": "biome check . && node tools/boundaries.mjs && node tools/node-floor.mjs && tsc --noEmit --project tsconfig.json",
+    "check": "biome check . && node tools/boundaries.mjs && node tools/node-floor.mjs && tsc --noEmit --project tsconfig.json && tsc --noEmit --project src/view/tsconfig.json",
     "test": "vitest run --config vitest.config.ts",
-    "build": "tsc --project tsconfig.build.json"
+    "build": "tsc --project tsconfig.build.json && vite build",
+    "dev": "node tools/dev.mjs",
+    "journeys": "vite build && playwright test"
   },
   "dependencies": {
     "@clockgrove/client": "0.4.0",
+    "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "1.32.3",
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@typescript/native": "npm:typescript@7.0.2",
     "clockgrove": "0.4.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "8.4.4",
+    "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.2",
     "wrangler": "4.173.1"
   }
