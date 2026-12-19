@@ -21,7 +21,7 @@ let ready: WorldReady;
 const servers: Server[] = [];
 
 beforeAll(async () => {
-  stateDirectory = await temporaryDirectory("clockgrove-text-restart-");
+  stateDirectory = await temporaryDirectory("clockgrove-mcp-restart-");
   ({ world: localWorld, ready } = await world(stateDirectory));
 }, 30_000);
 

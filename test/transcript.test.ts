@@ -47,8 +47,8 @@ let ready: WorldReady;
 let client: Client | undefined;
 
 beforeAll(async () => {
-  stateDirectory = await temporaryDirectory("clockgrove-text-transcript-state-");
-  cwd = await temporaryDirectory("clockgrove-text-transcript-cwd-");
+  stateDirectory = await temporaryDirectory("clockgrove-mcp-transcript-state-");
+  cwd = await temporaryDirectory("clockgrove-mcp-transcript-cwd-");
   ({ world: localWorld, ready } = await world(stateDirectory));
   client = await connectStdio(ready.origin, cwd);
 }, 30_000);

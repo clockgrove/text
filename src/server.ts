@@ -1,5 +1,6 @@
 // The MCP server: one action tool and three read-only tools over a shared set of games, served over stdio
 // or stateless streamable HTTP.
+import { readFileSync } from "node:fs";
 import { createServer as createHttp, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -14,6 +15,10 @@ declare global {
   // The MCP SDK's types name the DOM's HeadersInit, which this Node-only build's libraries leave out.
   type HeadersInit = Headers | Record<string, string> | [string, string][];
 }
+
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+) as { version: string };
 
 const thing = z.object({ id: z.string(), name: z.string() });
 const outputSchema = {
@@ -67,7 +72,7 @@ function answer(rendered: Rendered) {
 
 /** An MCP server over `games`, acting with the player's token when one is given, else each game's guest. */
 export function createServer(games: Games, playerToken?: string): McpServer {
-  const server = new McpServer({ name: "clockgrove-text", version: "0.0.0" });
+  const server = new McpServer({ name: "clockgrove-mcp", version });
   server.registerTool(
     "start_game",
     {
