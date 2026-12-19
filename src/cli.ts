@@ -15,7 +15,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   process.stdout.write(`${USAGE}
-  --origin <url>   the Clockgrove server to play on
+  --origin <url>   the origin of the world to play
   --http <port>    serve streamable HTTP on this port instead of stdio
   --host <host>    the host to bind with --http
   -h, --help       print this help
