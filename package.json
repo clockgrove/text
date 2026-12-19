@@ -41,7 +41,7 @@
   },
   "packageManager": "pnpm@12.9.1",
   "scripts": {
-    "check": "biome check . && node tools/boundaries.mjs && tsc --noEmit --project tsconfig.json",
+    "check": "biome check . && node tools/boundaries.mjs && node tools/node-floor.mjs && tsc --noEmit --project tsconfig.json",
     "test": "vitest run --config vitest.config.ts",
     "build": "tsc --project tsconfig.build.json"
   },
@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@types/node": "26.6.12",
+    "@types/node": "24.19.5",
     "@typescript/native": "npm:typescript@7.0.2",
     "clockgrove": "0.4.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
