@@ -1,7 +1,12 @@
-// The MCP server: one action tool and three read-only tools over a shared set of games, served over stdio
-// or stateless streamable HTTP.
+// The MCP server: one action tool and three read-only tools over a shared set of games, the play view as an
+// MCP App with its app-only tools, served over stdio or stateless streamable HTTP beside the standalone page.
 import { createServer as createHttp, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+  registerAppTool,
+} from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -9,6 +14,7 @@ import { z } from "zod";
 import { COMMON_WORDS } from "./commands.ts";
 import { Games } from "./games.ts";
 import type { Rendered } from "./render.ts";
+import { pageCsp, VIEW_URI, viewHtml, worldConnectOrigins } from "./view-resource.ts";
 
 declare global {
   // The MCP SDK's types name the DOM's HeadersInit, which this Node-only build's libraries leave out.
@@ -65,10 +71,30 @@ function answer(rendered: Rendered) {
   };
 }
 
+const APP_ONLY = { ui: { visibility: ["app" as const] } };
+
 /** An MCP server over `games`, acting with the player's token when one is given, else each game's guest. */
 export function createServer(games: Games, playerToken?: string): McpServer {
   const server = new McpServer({ name: "clockgrove-text", version: "0.0.0" });
-  server.registerTool(
+  const csp = { connectDomains: worldConnectOrigins(games.origin) };
+  registerAppResource(
+    server,
+    "Clockgrove play view",
+    VIEW_URI,
+    { description: "Plays a game in a live view of the world.", _meta: { ui: { csp } } },
+    async () => ({
+      contents: [
+        {
+          uri: VIEW_URI,
+          mimeType: RESOURCE_MIME_TYPE,
+          text: await viewHtml(),
+          _meta: { ui: { csp } },
+        },
+      ],
+    }),
+  );
+  registerAppTool(
+    server,
     "start_game",
     {
       title: "Start a game",
@@ -76,6 +102,7 @@ export function createServer(games: Games, playerToken?: string): McpServer {
         "Starts a new game in the world and returns its game id, which every later call passes, with what you see.",
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      _meta: { ui: { resourceUri: VIEW_URI } },
     },
     async () => answer(await games.start(playerToken)),
   );
@@ -129,6 +156,50 @@ export function createServer(games: Games, playerToken?: string): McpServer {
     },
     async ({ game_id }) => answer(await games.recap(game_id, playerToken)),
   );
+  registerAppTool(
+    server,
+    "view_session",
+    {
+      title: "Play view session",
+      description: "The world's origin and the credential the play view signs in with.",
+      outputSchema: { origin: z.string(), token: z.string().nullable() },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      _meta: APP_ONLY,
+    },
+    () => ({
+      content: [{ type: "text" as const, text: "Session for the play view." }],
+      structuredContent: { origin: games.origin, token: playerToken ?? null },
+    }),
+  );
+  registerAppTool(
+    server,
+    "view_act",
+    {
+      title: "Act from the play view",
+      description: "Does one thing in the game, typed as a command in the play view.",
+      inputSchema: {
+        game_id: gameId,
+        command: z.string().describe("What to do, such as `go north`."),
+      },
+      outputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      _meta: APP_ONLY,
+    },
+    async ({ game_id, command }) => answer(await games.act(game_id, command, playerToken)),
+  );
+  registerAppTool(
+    server,
+    "view_state",
+    {
+      title: "Play view state",
+      description: "The current state for the play view. Advances nothing.",
+      inputSchema: { game_id: gameId },
+      outputSchema,
+      annotations: READ_ONLY,
+      _meta: APP_ONLY,
+    },
+    async ({ game_id }) => answer(await games.state(game_id, playerToken)),
+  );
   return server;
 }
 
@@ -148,7 +219,10 @@ export async function runStdio(options: {
   return { close: () => server.close() };
 }
 
-/** Serves MCP over stateless streamable HTTP at `/mcp`; each request acts with its own bearer token. */
+/**
+ * Serves MCP over stateless streamable HTTP at `/mcp`, each request acting with its own bearer token, and
+ * the standalone play page at `/`.
+ */
 export async function startHttpServer(options: {
   readonly origin: string;
   readonly port: number;
@@ -158,6 +232,18 @@ export async function startHttpServer(options: {
   const games = new Games(options.origin);
   const http = createHttp((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      void viewHtml().then((html) => {
+        response.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "referrer-policy": "no-referrer",
+          "content-security-policy": pageCsp(options.origin),
+        });
+        response.end(request.method === "HEAD" ? undefined : html);
+      });
+      return;
+    }
     if (path !== "/mcp") {
       response.writeHead(404).end();
       return;
