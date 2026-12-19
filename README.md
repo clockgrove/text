@@ -44,7 +44,7 @@ A game played on your own token goes on after the server restarts. A guest game 
 
 ## Requirements
 
-- [Node.js](https://nodejs.org/) 24.21 or later.
+- [Node.js](https://nodejs.org/) 24 or newer (24.21 or later) to install and run the package.
 - A running Clockgrove world, reachable at its origin.
 
 ## How it fits
