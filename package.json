@@ -1,14 +1,43 @@
 {
-  "name": "@clockgrove/text",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@clockgrove/mcp",
+  "version": "0.1.0",
+  "description": "The MCP server for playing Clockgrove worlds in words.",
+  "keywords": [
+    "clockgrove",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "text-adventure",
+    "interactive-fiction",
+    "game"
+  ],
+  "homepage": "https://github.com/clockgrove/text#readme",
+  "bugs": {
+    "url": "https://github.com/clockgrove/text/issues"
+  },
   "license": "MIT",
+  "author": "Clockgrove",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clockgrove/text.git",
+    "directory": "."
+  },
   "type": "module",
   "bin": {
-    "clockgrove-text": "dist/cli.js"
+    "clockgrove-mcp": "dist/cli.js"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
   "engines": {
-    "node": "26.15.0"
+    "node": ">=24.21.0"
   },
   "packageManager": "pnpm@12.9.1",
   "scripts": {
