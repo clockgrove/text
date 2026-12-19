@@ -142,6 +142,7 @@ export class Transcript {
   #render(entry: Entry, detail: Detail, again: boolean): HTMLLIElement {
     const item = document.createElement("li");
     item.className = `entry ${entry.kind}`;
+    if (again) item.classList.add("again");
     if (this.screenReader) {
       const lead = again ? "Again: " : "";
       item.append(paragraph(`${lead}${this.#sentences(entry, detail)}`));

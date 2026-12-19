@@ -28,7 +28,8 @@
 
         <div class="columns">
           <div class="play">
-            <section id="transcript" role="log" aria-label="Transcript" aria-live="polite">
+            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable log must be keyboard-scrollable. -->
+            <section id="transcript" role="log" aria-label="Transcript" aria-live="polite" tabindex="0">
               <ol></ol>
             </section>
             <button type="button" id="new-marker" hidden>0 new</button>
@@ -56,6 +57,7 @@
               <label><input type="checkbox" id="mute-nearby" value="nearby" /> Nearby talk</label>
               <label><input type="checkbox" id="mute-ambient" value="ambient" /> Ambient</label>
               <label><input type="checkbox" id="mute-system" value="system" /> System</label>
+              <p id="muted-count">0 hidden</p>
             </fieldset>
           </div>
 

@@ -55,7 +55,7 @@ The play view is one HTML page, built once into `dist/view/index.html` and deliv
 - As an [MCP App](https://github.com/modelcontextprotocol/ext-apps): `start_game` links the resource `ui://clockgrove/play.html`, which hosts that render MCP Apps show beside the conversation. The view plays through app-only tools (`view_session`, `view_act`, `view_state`) that the host keeps from the model.
 - As a page at `/` of the HTTP server, for example `http://127.0.0.1:3333/`.
 
-Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log.
+Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log. Over HTTP it reaches the world's live routes (`/v1/runtime/world-directory`, `/v1/connection-tickets`, the `/v1/projection` WebSocket) through the server itself, which relays them with CORS.
 
 A game played on your own token goes on after the MCP server restarts. A guest game ends when the MCP server restarts, since its guest token is never written anywhere; its id then answers `ended` with the code `guest-game-ended`, and you start a new game.
 

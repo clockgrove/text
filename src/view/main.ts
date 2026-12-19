@@ -42,6 +42,7 @@ const ui = {
   share: element<HTMLButtonElement>("share"),
   panel: element<HTMLDivElement>("panel-body"),
   alert: element<HTMLDivElement>("alert"),
+  mutedCount: element<HTMLParagraphElement>("muted-count"),
 };
 
 const CATEGORIES: Record<string, LiveCategory> = {
@@ -214,8 +215,14 @@ function muted(event: LiveEvent): boolean {
   return event.person !== undefined && mutedPeople.has(event.person.toLowerCase());
 }
 
+let hidden = 0;
+
 function onEvent(event: LiveEvent): void {
-  if (muted(event)) return;
+  if (muted(event)) {
+    hidden += 1;
+    ui.mutedCount.textContent = `${hidden} hidden`;
+    return;
+  }
   transcript.add({ kind: "event", event });
   if (event.urgent) announce(event.text);
 }

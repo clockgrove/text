@@ -114,19 +114,19 @@ test.describe("standalone page", () => {
     await expect(view.input).toHaveValue("listen");
     await page.keyboard.press("Control+A");
     await page.keyboard.type("look");
-    const entriesBeforeLook = await view.entries.count();
+    const answersBeforeLook = await view.answers.count();
     await page.keyboard.press("Enter");
     await expect.poll(() => acts.slice(actsBefore)).toEqual(["look"]);
-    await expect(view.entries).toHaveCount(entriesBeforeLook + 1);
+    await expect(view.answers).toHaveCount(answersBeforeLook + 1);
     await expect(view.input).toBeFocused();
 
     // Describe again (the last answer, at once, without the send window), longer and shorter.
     const described = async (how: "longer" | "shorter"): Promise<string> => {
-      const count = await view.entries.count();
+      const count = await view.again.count();
       await page.keyboard.type(`describe again ${how}`);
       await page.keyboard.press("Enter");
-      await expect(view.entries).toHaveCount(count + 1);
-      return (await view.entries.last().textContent()) ?? "";
+      await expect(view.again).toHaveCount(count + 1);
+      return (await view.again.last().textContent()) ?? "";
     };
     const longer = await described("longer");
     const shorter = await described("shorter");
@@ -164,15 +164,20 @@ test.describe("standalone page", () => {
       )
       .toBeLessThan(5);
 
-    // Mute by the line's category (a checkbox, by keyboard) and by person (a command).
+    // Mute by the line's category (a checkbox, by keyboard) and by person (a command). Each muted line is
+    // seen arriving (the hidden count grows) before unmuting, so the unmute cannot race the socket.
+    const hiddenCount = async () =>
+      Number(/^(\d+) hidden$/u.exec((await view.mutedCount.textContent()) ?? "")?.[1]);
     const nearby = page.locator(`#mute-${category}`);
     for (const id of ["#mute-speech-to-me", "#mute-nearby", "#mute-ambient", "#mute-system"])
       await expect(page.locator(id)).toHaveAttribute("type", "checkbox");
     await tabTo(page, nearby);
     await page.keyboard.press("Space");
     await expect(nearby).toBeChecked();
+    const hiddenBeforeNearby = await hiddenCount();
     const mutedNearby = unique("Nobody should read this nearby line");
     await keeperSays(mutedNearby);
+    await expect.poll(hiddenCount).toBeGreaterThan(hiddenBeforeNearby);
     await tabTo(page, nearby);
     await page.keyboard.press("Space");
     await expect(nearby).not.toBeChecked();
@@ -184,12 +189,14 @@ test.describe("standalone page", () => {
     await tabTo(page, view.input);
     await page.keyboard.type(`mute ${person}`);
     await page.keyboard.press("Enter");
-    await expect(view.entries.last()).toContainText(`Muted ${person}.`);
+    await expect(view.notes.last()).toContainText(`Muted ${person}.`);
+    const hiddenBeforePerson = await hiddenCount();
     const mutedPerson = unique("Nobody should read this from the keeper");
     await keeperSays(mutedPerson);
+    await expect.poll(hiddenCount).toBeGreaterThan(hiddenBeforePerson);
     await page.keyboard.type(`unmute ${person}`);
     await page.keyboard.press("Enter");
-    await expect(view.entries.last()).toContainText(`Unmuted ${person}.`);
+    await expect(view.notes.last()).toContainText(`Unmuted ${person}.`);
     const afterPerson = unique("The keeper hums");
     await keeperSays(afterPerson);
     await expect.poll(async () => occurrences(await transcript(), afterPerson)).toBe(1);
@@ -261,7 +268,7 @@ test.describe("MCP App in the reference host", () => {
     await page.keyboard.press("Enter");
     await expect(messages).toHaveCount(1);
     await expect(messages).toContainText(["You: look."]);
-    await expect(view.entries.last()).toHaveText("Shared to the chat.");
+    await expect(view.notes.last()).toHaveText("Shared to the chat.");
     await expect(page.locator("#host-calls li")).toHaveText(["start_game"]);
     await expect(page.locator("#host-errors li")).toHaveCount(0);
     await expectAccessible(page);

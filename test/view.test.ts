@@ -2,8 +2,10 @@
 // app-only tools playing as the model's tools do, the player's token kept out of URLs and storage, and
 // `pnpm dev` serving a page and an MCP server a client plays through with the token it prints.
 import { type ChildProcess, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { WorldClient } from "@clockgrove/client";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startHttpServer } from "../src/server.ts";
@@ -76,6 +78,13 @@ afterAll(async () => {
 });
 
 const page = () => new URL("/", (server as { url: string }).url);
+const serverOrigin = () => page().origin;
+
+/** `pnpm test` may run before `pnpm build`; once the view is built, the page served must be it. */
+function expectBuiltView(html: string): void {
+  if (existsSync(path.join(ROOT, "dist/view/index.html")))
+    expect(html).toContain('id="transcript"');
+}
 
 test("the view is one page: the App resource start_game links to is byte for byte what / serves", async () => {
   const mcp = guest as Client;
@@ -87,9 +96,9 @@ test("the view is one page: the App resource start_game links to is byte for byt
   const served = await fetch(page());
   expect(served.status).toBe(200);
   expect(served.headers.get("content-type")).toMatch(/^text\/html/u);
-  expect(Buffer.from(await served.arrayBuffer())).toEqual(
-    Buffer.from((contents[0] as { text: string }).text, "utf8"),
-  );
+  const html = (contents[0] as { text: string }).text;
+  expect(Buffer.from(await served.arrayBuffer())).toEqual(Buffer.from(html, "utf8"));
+  expectBuiltView(html);
   const { tools } = await mcp.listTools();
   const start = tools.find((tool) => tool.name === "start_game");
   expect(start?._meta?.ui).toMatchObject({ resourceUri: VIEW_URI });
@@ -126,14 +135,39 @@ describe("app-only tools", () => {
 });
 
 describe("the player's token", () => {
-  test("view_session hands the view the caller's own token and the world, never in its text", async () => {
+  test("view_session hands the view the caller's own token and this server as its way to the world, never in its text", async () => {
     const own = await call(player as Client, "view_session");
-    expect(own.structured).toEqual({ origin: ready.origin, token: ready.player.credential });
+    expect(own.structured).toEqual({ origin: serverOrigin(), token: ready.player.credential });
     expect(own.text).not.toContain(ready.player.credential);
     expect((await call(guest as Client, "view_session")).structured).toEqual({
-      origin: ready.origin,
+      origin: serverOrigin(),
       token: null,
     });
+  });
+
+  test("the world's directory read through this server answers as the world does, to any page", async () => {
+    const credential = () => Promise.resolve(ready.player.credential);
+    const direct = await new WorldClient(ready.origin).readDirectory(
+      credential,
+      AbortSignal.timeout(10_000),
+    );
+    const proxied = await new WorldClient(serverOrigin()).readDirectory(
+      credential,
+      AbortSignal.timeout(10_000),
+    );
+    expect(proxied.entries.length).toBeGreaterThan(0);
+    expect(proxied).toEqual(direct);
+    const response = await fetch(new URL("/v1/runtime/world-directory", serverOrigin()), {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${ready.player.credential}`,
+        "content-type": "application/json",
+        origin: "https://elsewhere.example",
+      },
+      body: JSON.stringify({ version: 1 }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
   });
 
   test("the page neither echoes a token from its URL nor lets it be cached or sent on", async () => {
@@ -172,7 +206,9 @@ test("pnpm dev prints a page and a token an MCP client at that page's /mcp plays
   const served = await fetch(pageUrl as string);
   expect(served.status).toBe(200);
   expect(served.headers.get("content-type")).toMatch(/^text\/html/u);
-  expect(await served.text()).toMatch(/<html|<!doctype html/iu);
+  const html = await served.text();
+  expect(html).toMatch(/<html|<!doctype html/iu);
+  expectBuiltView(html);
   const mcp = await connectHttp(new URL("/mcp", pageUrl).href, token);
   try {
     const { gameId, answer } = await startGame(mcp);

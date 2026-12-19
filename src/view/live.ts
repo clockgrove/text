@@ -34,6 +34,8 @@ export interface Live {
 
 type Observed = ScenePerception | ScenePerceptionGap | SceneSpaceDescription;
 
+const CATCH_UP_MS = 3_000;
+
 const SPEECH_VERBS = { say: "says", emote: "", whisper: "whispers" } as const;
 
 function sentence(text: string): string {
@@ -131,6 +133,8 @@ export function connectLive(options: {
   let current: LiveStatus["kind"] | undefined;
   let everLive = false;
   let sinceDrop = 0;
+  // The SDK may say "ready" before it delivers what was replayed, so the count keeps growing for a while.
+  let catchingUpUntil = 0;
 
   const report = (status: LiveStatus): void => {
     if (closed) return;
@@ -153,12 +157,15 @@ export function connectLive(options: {
     seen.add(event.id);
     sinceDrop += 1;
     onEvent(event);
+    if (current === "live" && Date.now() < catchingUpUntil)
+      onStatus({ kind: "live", caughtUp: sinceDrop });
   };
 
   const changed = (status: SceneStreamStatus): void => {
     switch (status) {
       case "ready":
         if (current !== "live") {
+          if (everLive) catchingUpUntil = Date.now() + CATCH_UP_MS;
           report({ kind: "live", caughtUp: everLive ? sinceDrop : 0 });
           everLive = true;
           client?.whoIsHere();

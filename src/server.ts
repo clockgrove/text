@@ -1,7 +1,14 @@
 // The MCP server: one action tool and three read-only tools over a shared set of games, the play view as an
 // MCP App with its app-only tools, served over stdio or stateless streamable HTTP beside the standalone page.
-import { createServer as createHttp, type IncomingMessage } from "node:http";
-import type { AddressInfo } from "node:net";
+import {
+  createServer as createHttp,
+  request as httpRequest,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import { request as httpsRequest } from "node:https";
+import type { AddressInfo, Socket } from "node:net";
 import {
   RESOURCE_MIME_TYPE,
   registerAppResource,
@@ -73,10 +80,19 @@ function answer(rendered: Rendered) {
 
 const APP_ONLY = { ui: { visibility: ["app" as const] } };
 
-/** An MCP server over `games`, acting with the player's token when one is given, else each game's guest. */
-export function createServer(games: Games, playerToken?: string): McpServer {
+/**
+ * An MCP server over `games`, acting with the player's token when one is given, else each game's guest.
+ * `internal.viewOrigin` is where the view reaches the world: this server's own origin when it proxies the
+ * world's live routes over HTTP, else the world's.
+ */
+export function createServer(
+  games: Games,
+  playerToken?: string,
+  internal: { readonly viewOrigin?: string } = {},
+): McpServer {
   const server = new McpServer({ name: "clockgrove-text", version: "0.0.0" });
-  const csp = { connectDomains: worldConnectOrigins(games.origin) };
+  const viewOrigin = internal.viewOrigin ?? games.origin;
+  const csp = { connectDomains: worldConnectOrigins(viewOrigin) };
   registerAppResource(
     server,
     "Clockgrove play view",
@@ -168,7 +184,7 @@ export function createServer(games: Games, playerToken?: string): McpServer {
     },
     () => ({
       content: [{ type: "text" as const, text: "Session for the play view." }],
-      structuredContent: { origin: games.origin, token: playerToken ?? null },
+      structuredContent: { origin: viewOrigin, token: playerToken ?? null },
     }),
   );
   registerAppTool(
@@ -220,8 +236,121 @@ export async function runStdio(options: {
 }
 
 /**
- * Serves MCP over stateless streamable HTTP at `/mcp`, each request acting with its own bearer token, and
- * the standalone play page at `/`.
+ * The world's routes the view's live connection uses (@clockgrove/client's readDirectory, connectionTicket
+ * and sceneSocket). The world sends no CORS headers, so this server relays them for the page and the app.
+ */
+const PROXIED = new Set([
+  "/v1/runtime/world-directory",
+  "/v1/connection-tickets",
+  "/v1/projection",
+]);
+const CORS = { "access-control-allow-origin": "*" };
+const HOP_BY_HOP = [
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+];
+
+function forwarded(
+  headers: IncomingHttpHeaders,
+  keep: readonly string[] = [],
+): IncomingHttpHeaders {
+  const out: IncomingHttpHeaders = { ...headers };
+  delete out.host;
+  for (const name of HOP_BY_HOP) if (!keep.includes(name)) delete out[name];
+  return out;
+}
+
+function upstreamRequest(target: URL) {
+  return target.protocol === "https:" ? httpsRequest : httpRequest;
+}
+
+function proxyHttp(request: IncomingMessage, response: ServerResponse, world: string): void {
+  if (request.method === "OPTIONS") {
+    response
+      .writeHead(204, {
+        ...CORS,
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers":
+          request.headers["access-control-request-headers"] ?? "authorization, content-type",
+        "access-control-max-age": "600",
+      })
+      .end();
+    return;
+  }
+  const target = new URL(request.url ?? "/", world);
+  const outgoing = upstreamRequest(target)(
+    target,
+    { method: request.method, headers: forwarded(request.headers) },
+    (answer) => {
+      response.writeHead(answer.statusCode ?? 502, { ...forwarded(answer.headers), ...CORS });
+      answer.pipe(response);
+    },
+  );
+  outgoing.on("error", () => {
+    if (response.headersSent) response.destroy();
+    else response.writeHead(502, CORS).end();
+  });
+  response.on("close", () => {
+    if (!response.writableFinished) outgoing.destroy();
+  });
+  request.pipe(outgoing);
+}
+
+function head(status: string, rawHeaders: readonly string[]): string {
+  const lines = [`HTTP/1.1 ${status}`];
+  for (let index = 0; index + 1 < rawHeaders.length; index += 2)
+    lines.push(`${rawHeaders[index]}: ${rawHeaders[index + 1]}`);
+  return `${lines.join("\r\n")}\r\n\r\n`;
+}
+
+/** Relays a WebSocket upgrade, its Sec-WebSocket-Protocol (the ticket) included, and then its bytes. */
+function proxyUpgrade(
+  request: IncomingMessage,
+  socket: Socket,
+  early: Buffer,
+  world: string,
+  open: Set<Socket>,
+): void {
+  const target = new URL(request.url ?? "/", world);
+  const outgoing = upstreamRequest(target)(target, {
+    method: "GET",
+    headers: forwarded(request.headers, ["connection", "upgrade"]),
+  });
+  socket.on("error", () => outgoing.destroy());
+  outgoing.on("upgrade", (answer, upstream: Socket, upstreamEarly) => {
+    open.add(socket);
+    open.add(upstream);
+    const done = () => {
+      open.delete(socket);
+      open.delete(upstream);
+      socket.destroy();
+      upstream.destroy();
+    };
+    socket.on("close", done);
+    upstream.on("close", done);
+    upstream.on("error", done);
+    socket.write(head("101 Switching Protocols", answer.rawHeaders));
+    if (upstreamEarly.length) socket.write(upstreamEarly);
+    if (early.length) upstream.write(early);
+    upstream.pipe(socket).pipe(upstream);
+  });
+  outgoing.on("response", (answer) => {
+    socket.write(head(`${answer.statusCode} ${answer.statusMessage}`, answer.rawHeaders));
+    answer.pipe(socket);
+  });
+  outgoing.on("error", () => socket.destroy());
+  outgoing.end();
+}
+
+/**
+ * Serves MCP over stateless streamable HTTP at `/mcp`, each request acting with its own bearer token, the
+ * standalone play page at `/`, and the world's live routes the view uses (`PROXIED`).
  */
 export async function startHttpServer(options: {
   readonly origin: string;
@@ -230,15 +359,21 @@ export async function startHttpServer(options: {
 }): Promise<{ readonly url: string; close(): Promise<void> }> {
   const host = options.host ?? "127.0.0.1";
   const games = new Games(options.origin);
+  const upgraded = new Set<Socket>();
+  let self = "";
   const http = createHttp((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (PROXIED.has(path)) {
+      proxyHttp(request, response, options.origin);
+      return;
+    }
     if (path === "/" && (request.method === "GET" || request.method === "HEAD")) {
       void viewHtml().then((html) => {
         response.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
           "referrer-policy": "no-referrer",
-          "content-security-policy": pageCsp(options.origin),
+          "content-security-policy": pageCsp(self),
         });
         response.end(request.method === "HEAD" ? undefined : html);
       });
@@ -252,7 +387,7 @@ export async function startHttpServer(options: {
       response.writeHead(405, { allow: "POST" }).end();
       return;
     }
-    const server = createServer(games, bearer(request));
+    const server = createServer(games, bearer(request), { viewOrigin: self });
     const transport = new StreamableHTTPServerTransport({});
     response.on("close", () => {
       void transport.close();
@@ -265,17 +400,24 @@ export async function startHttpServer(options: {
         if (!response.headersSent) response.writeHead(500).end();
       });
   });
+  http.on("upgrade", (request, socket: Socket, early: Buffer) => {
+    const path = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (path === "/v1/projection") proxyUpgrade(request, socket, early, options.origin, upgraded);
+    else socket.destroy();
+  });
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);
     http.listen(options.port, host, () => resolve());
   });
   const { port } = http.address() as AddressInfo;
-  const url = `http://${host.includes(":") ? `[${host}]` : host}:${port}/mcp`;
+  self = `http://${host.includes(":") ? `[${host}]` : host}:${port}`;
+  const url = `${self}/mcp`;
   return {
     url,
     close: () =>
       new Promise<void>((resolve, reject) => {
         http.closeAllConnections();
+        for (const socket of upgraded) socket.destroy();
         http.close((error) => (error ? reject(error) : resolve()));
       }),
   };

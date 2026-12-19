@@ -105,6 +105,14 @@ export function viewOf(root: Page | FrameLocator) {
     status: root.locator("#status"),
     /** Every entry of the transcript. */
     entries: root.locator("#transcript > ol > li"),
+    /** The answers to what the player typed, described again or not. */
+    answers: root.locator("#transcript > ol > li.answer"),
+    /** The entries "describe again" added. */
+    again: root.locator("#transcript > ol > li.again"),
+    /** The view's own notes (mutes, shares), never a world event. */
+    notes: root.locator("#transcript > ol > li.note"),
+    /** How many live events the mutes have hidden: "N hidden". */
+    mutedCount: root.locator("#muted-count"),
     /** The 1.5 s send window: "Sending “…” — Escape to cancel" with its Cancel button. */
     pending: root.locator("#pending"),
   };
