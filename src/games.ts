@@ -1,6 +1,7 @@
 // The open games of one server, in memory only: per game the guest token (never a player's), the handles
-// the player has seen and the engine's last answer. Every fact comes from the engine; this only turns the
+// the player has seen and the engine's last answer, keyed to a hash of the token that fetched it. Every fact comes from the engine; this only turns the
 // player's words into engine requests and the answers into views.
+import { createHash } from "node:crypto";
 import {
   ApiRefusal,
   type PrivateGameAction,
@@ -28,31 +29,52 @@ function slug(text: string): string {
   return slugged === "" ? "thing" : slugged;
 }
 
+/** The name a thing goes by until the engine shows its own: nothing taken from its engine id. */
+const UNNAMED = "thing";
+
+interface Entry {
+  handle: string;
+  name: string;
+  description?: string;
+  /** No perceived name yet: the handle and name are the neutral UNNAMED ones. */
+  unnamed?: true;
+}
+
 /** The handles of one game: built from perceived names, in order of first perception. */
 class Names {
-  readonly #byId = new Map<string, { handle: string; name: string; description?: string }>();
+  readonly #byId = new Map<string, Entry>();
   readonly #handles = new Set<string>();
   readonly #places = new Map<string, string>();
 
-  #assign(id: string, name: string): { handle: string; name: string; description?: string } {
+  #handle(name: string): string {
     const base = slug(name);
     let handle = base;
     for (let n = 2; this.#handles.has(handle); n++) handle = `${base}-${n}`;
     this.#handles.add(handle);
-    const entry = { handle, name };
-    this.#byId.set(id, entry);
-    return entry;
+    return handle;
   }
 
   #note(id: string, name: string, description?: string): void {
-    const entry = this.#byId.get(id) ?? this.#assign(id, name);
-    entry.name = name;
-    if (description !== undefined) entry.description = description;
+    const known = this.#byId.get(id);
+    if (known === undefined || known.unnamed) {
+      if (known !== undefined) this.#handles.delete(known.handle);
+      this.#byId.set(
+        id,
+        description === undefined
+          ? { handle: this.#handle(name), name }
+          : { handle: this.#handle(name), name, description },
+      );
+      return;
+    }
+    known.name = name;
+    if (description !== undefined) known.description = description;
   }
 
-  /** Makes sure `id` has a handle; one never named gets one from its id's last segment. */
+  /** Makes sure `id` has a handle; one never named gets the neutral UNNAMED one until it is perceived. */
   know(id: string): void {
-    if (!this.#byId.has(id)) this.#assign(id, id.split(".").at(-1) ?? id);
+    if (!this.#byId.has(id)) {
+      this.#byId.set(id, { handle: this.#handle(UNNAMED), name: UNNAMED, unnamed: true });
+    }
   }
 
   see(answer: PrivateGameAnswer): void {
@@ -67,7 +89,7 @@ class Names {
 
   label(id: string): Label {
     this.know(id);
-    const entry = this.#byId.get(id) as { handle: string; name: string; description?: string };
+    const entry = this.#byId.get(id) as Entry;
     return entry.description === undefined
       ? { id: entry.handle, name: entry.name }
       : { id: entry.handle, name: entry.name, description: entry.description };
@@ -90,7 +112,18 @@ class Names {
 interface Game {
   readonly names: Names;
   readonly guestToken?: string;
-  last?: PrivateGameAnswer;
+  /** The engine's last answer and a hash of the token it answered; only that token may read it again. */
+  last?: { readonly answer: PrivateGameAnswer; readonly by: string };
+}
+
+/** A one-way hash of a token, so a cached answer is keyed to its token without keeping the token. */
+function tokenKey(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+/** The cached answer, only for the token that fetched it. */
+function cached(game: Game, token: string): PrivateGameAnswer | undefined {
+  return game.last !== undefined && game.last.by === tokenKey(token) ? game.last.answer : undefined;
 }
 
 const UNKNOWN_GAME = "No game with that id is open on this server.";
@@ -146,10 +179,14 @@ export class Games {
     try {
       const started = await this.#client.start(playerToken);
       const { answer } = started;
-      const game: Game =
-        playerToken === undefined && started.token !== undefined
-          ? { names: new Names(), guestToken: started.token, last: answer }
-          : { names: new Names(), last: answer };
+      const guestToken = playerToken === undefined ? started.token : undefined;
+      const by = playerToken ?? guestToken;
+      const last = by === undefined ? undefined : { answer, by: tokenKey(by) };
+      const game: Game = {
+        names: new Names(),
+        ...(guestToken === undefined ? {} : { guestToken }),
+        ...(last === undefined ? {} : { last }),
+      };
       this.#games.set(answer.gameId, game);
       return this.#view(game, answer, {
         outcome: "done",
@@ -165,7 +202,8 @@ export class Games {
   act(gameId: string, text: string, playerToken?: string): Promise<Rendered> {
     return this.#with(gameId, playerToken, async (game, token) => {
       const command = parseCommand(text);
-      const last = game.last ?? (await this.#current(game, gameId, token));
+      // A cached answer serves only the token that fetched it; any other token asks the world first.
+      const last = cached(game, token) ?? (await this.#current(game, gameId, token));
       switch (command.kind) {
         case "unknown":
           return this.#view(game, last, {
@@ -269,9 +307,10 @@ export class Games {
   }
 
   async #current(game: Game, gameId: string, token: string): Promise<PrivateGameAnswer> {
-    game.last = await this.#client.current(gameId, token);
-    game.names.see(game.last);
-    return game.last;
+    const answer = await this.#client.current(gameId, token);
+    game.last = { answer, by: tokenKey(token) };
+    game.names.see(answer);
+    return answer;
   }
 
   #view(game: Game, answer: PrivateGameAnswer, view: Omit<View, "facts">): Rendered {
@@ -344,7 +383,7 @@ export class Games {
         throw new TypeError(`Unhandled command ${(command satisfies never as Command).kind}`);
     }
     const answer = await this.#client.act(gameId, token, action);
-    game.last = answer;
+    game.last = { answer, by: tokenKey(token) };
     const { refusal } = answer;
     if (refusal !== undefined) {
       const code = playerCode(refusal.code);
