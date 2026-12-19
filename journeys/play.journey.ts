@@ -77,8 +77,8 @@ test.describe("standalone page", () => {
     await expect(page.locator('[aria-live="assertive"]')).toHaveCount(1);
     await expect(page.locator("#alert")).not.toContainText(heard);
     // biome-ignore lint/performance/useDomNodeTextContent: the rendered lines tell one entry from the next.
-    const spoken =
-      (await view.log.innerText()).split("\n").find((text) => text.includes(heard)) ?? "";
+    const rendered = await view.log.innerText();
+    const spoken = rendered.split("\n").find((text) => text.includes(heard)) ?? "";
     // live.ts writes a named speaker's line as `<person> says, "<text>"`; `mute <person>` matches that name.
     const person = /^(.+?) says, /u.exec(spoken.trim())?.[1];
     expect(person, `the keeper's line names who spoke: ${spoken}`).toBeTruthy();
