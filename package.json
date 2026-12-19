@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "clockgrove-text": "dist/cli.js"
+  },
   "engines": {
     "node": "26.15.0"
   },
@@ -14,7 +17,9 @@
     "build": "tsc --project tsconfig.build.json"
   },
   "dependencies": {
-    "@clockgrove/client": "0.4.0"
+    "@clockgrove/client": "0.4.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

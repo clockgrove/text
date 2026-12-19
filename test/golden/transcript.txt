@@ -1,0 +1,165 @@
+> start_game
+A new game begins. Pass this game id to every later call.
+Game id: <game-id>
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry nothing.
+Turn 0, score 0.
+Outcome: done.
+
+> look
+You look around.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry nothing.
+Turn 0, score 0.
+Outcome: done.
+
+> e
+The toll house is locked until the ferryman returns with the key.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry nothing.
+Turn 0, score 0.
+Outcome: impossible (blocked).
+
+> why
+Last refused: The toll house is locked until the ferryman returns with the key. (blocked; rule: Destination entry policy).
+Score 0: no points yet.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry nothing.
+Turn 0, score 0.
+Outcome: done.
+
+> n
+You go north.
+Place: Boathouse — An upturned skiff rests on trestles among coils of rope. A ladder climbs to a loft above.
+Exits: south (Jetty), up (Bell loft).
+You see: hammer — A caulking hammer with a tarred oak handle.
+You carry nothing.
+Turn 1, score 0.
+Outcome: done.
+
+> x hammer
+Hammer: A caulking hammer with a tarred oak handle.
+Place: Boathouse — An upturned skiff rests on trestles among coils of rope. A ladder climbs to a loft above.
+Exits: south (Jetty), up (Bell loft).
+You see: hammer — A caulking hammer with a tarred oak handle.
+You carry nothing.
+Turn 1, score 0.
+Outcome: done.
+
+> take hammer
+You take the hammer.
+Place: Boathouse — An upturned skiff rests on trestles among coils of rope. A ladder climbs to a loft above.
+Exits: south (Jetty), up (Bell loft).
+You carry: hammer.
+Turn 2, score 0.
+Outcome: done.
+
+> i
+You check what you carry.
+Place: Boathouse — An upturned skiff rests on trestles among coils of rope. A ladder climbs to a loft above.
+Exits: south (Jetty), up (Bell loft).
+You carry: hammer.
+Turn 2, score 0.
+Outcome: done.
+
+> s
+You go south.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry: hammer.
+Turn 3, score 0.
+Outcome: done.
+
+> drop hammer
+You drop the hammer.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You see: hammer — A caulking hammer with a tarred oak handle.
+You carry nothing.
+Turn 4, score 0.
+Outcome: done.
+
+> look
+You look around.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You see: hammer — A caulking hammer with a tarred oak handle.
+You carry nothing.
+Turn 4, score 0.
+Outcome: done.
+
+> take hammer
+You take the hammer.
+Place: Jetty — Tarred planks run out over slow brown water. A boathouse stands to the north and a shuttered toll house to the east.
+Exits: north (Boathouse), east (Toll house).
+You carry: hammer.
+Turn 5, score 0.
+Outcome: done.
+
+> n
+You go north.
+Place: Boathouse — An upturned skiff rests on trestles among coils of rope. A ladder climbs to a loft above.
+Exits: south (Jetty), up (Bell loft).
+You carry: hammer.
+Turn 6, score 0.
+Outcome: done.
+
+> u
+You go up.
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across.
+You carry: hammer.
+Turn 7, score 0.
+Outcome: done.
+
+> xyzzy
+I didn't understand "xyzzy"; I recognised: nothing.
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across.
+You carry: hammer.
+Turn 7, score 0.
+Outcome: not-understood.
+
+> use hammer on bell
+Use the hammer on the bell to do what: strike, pry, open or consume?
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across.
+You carry: hammer.
+Turn 7, score 0.
+Outcome: needs-clarification.
+
+> use hammer on bell to strike
+You strike the bell with the hammer. You have won.
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across. It bears a moderate mark.
+You carry: hammer.
+Turn 8, score 0, game won.
+Outcome: ended (won).
+
+> [state]
+Here is where things stand.
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across. It bears a moderate mark.
+You carry: hammer.
+Turn 8, score 0, game won.
+Outcome: done.
+
+> [recap]
+Recap of this game: you have won, turn 8, score 0.
+Your actions so far: go north; take hammer; go south; drop hammer; take hammer; go north; go up; use hammer on bell to strike.
+Place: Bell loft — A narrow loft under the boathouse roof, open to the river on one side so a ringing carries to the far bank.
+Exits: down (Boathouse).
+You see: bell — A dented brass ferry bell bolted to a roof beam, rung to call the boat across. It bears a moderate mark.
+You carry: hammer.
+Turn 8, score 0, game won.
+Outcome: done.
+

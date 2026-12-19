@@ -1,7 +1,8 @@
 // The text client's dependency rule (AGENTS.md): it talks to the engine only through @clockgrove/client,
 // the SDK the engine publishes on npm, and the protocol. The client's source imports nothing else from
-// the engine, and beside Node.js's built-ins nothing else at all until a pull request names a new
-// package here. No source, test, script or config imports another engine package or the world
+// the engine, and beside Node.js's built-ins nothing else at all but the packages named here (any of
+// their subpaths): the official MCP TypeScript SDK (@modelcontextprotocol/sdk) and zod, the schema
+// library its tools take, until a pull request names a new one. No source, test, script or config imports another engine package or the world
 // toolchain (`clockgrove`): a local world is the toolchain's world command, run as a process
 // (tools/local-world.mjs). Run by `pnpm check`.
 import { readdir, readFile } from "node:fs/promises";
@@ -11,7 +12,7 @@ import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = path.join(root, "src");
-const APP_PACKAGES = new Set(["@clockgrove/client"]);
+const APP_PACKAGES = new Set(["@clockgrove/client", "@modelcontextprotocol/sdk", "zod"]);
 const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/u;
 const SKIPPED = new Set(["node_modules", "dist", ".git"]);
 
@@ -32,6 +33,14 @@ async function files(directory, recursive = true) {
           .some((part) => SKIPPED.has(part)),
     )
     .map((entry) => path.join(entry.parentPath, entry.name));
+}
+
+/** The package a bare specifier names: `@scope/name` or `name`, without its subpath. */
+function packageName(specifier) {
+  return specifier
+    .split("/")
+    .slice(0, specifier.startsWith("@") ? 2 : 1)
+    .join("/");
 }
 
 /** Every static import or re-export of a file and every `import()` with its specifier. */
@@ -67,7 +76,10 @@ for (const file of await files(app)) {
     const relative = specifier.startsWith(".");
     const inside =
       relative && !path.relative(app, path.resolve(path.dirname(file), specifier)).startsWith("..");
-    if (dynamic || !(inside || specifier.startsWith("node:") || APP_PACKAGES.has(specifier)))
+    if (
+      dynamic ||
+      !(inside || specifier.startsWith("node:") || APP_PACKAGES.has(packageName(specifier)))
+    )
       problems.push(`${path.relative(root, file)}: imports ${specifier}`);
   }
 }
