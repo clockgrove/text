@@ -1,0 +1,257 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --muted: #4a4a4a;
+  --line: #8a8a8a;
+  --accent: #0b5cad;
+  --focus: #b35c00;
+  --urgent: #9c1c1c;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --fg: #ececec;
+    --muted: #c4c4c4;
+    --line: #8a8a8a;
+    --accent: #7fb8ff;
+    --focus: #ffb35c;
+    --urgent: #ff9a9a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.75rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--bg);
+  border: 2px solid var(--accent);
+  border-radius: 0.25rem;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  min-height: 2.5rem;
+}
+
+input[type="text"],
+input[type="password"] {
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 0.25rem;
+  padding: 0.35rem 0.5rem;
+  min-height: 2.5rem;
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#signin:not([hidden]) {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+
+#signin-error {
+  color: var(--urgent);
+  margin: 0;
+}
+
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #panel {
+    order: -1;
+  }
+}
+
+#transcript {
+  height: 55vh;
+  min-height: 12rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+}
+
+#transcript ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.entry p,
+.entry ul {
+  margin: 0.15rem 0;
+}
+
+.entry ul {
+  padding-left: 1.25rem;
+}
+
+.entry .you {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.entry .label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.entry.urgent,
+.entry.impossible,
+.entry.ended {
+  border-left: 4px solid var(--urgent);
+  padding-left: 0.5rem;
+}
+
+#new-marker:not([hidden]) {
+  display: block;
+  margin: 0.25rem 0 0 auto;
+}
+
+#pending:not([hidden]) {
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#command-form {
+  margin-top: 0.5rem;
+}
+
+.command-label {
+  display: block;
+  font-weight: 600;
+}
+
+.command-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.command-row input {
+  flex: 1;
+}
+
+.fixed {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mutes {
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.mutes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+}
+
+.mutes input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+#panel p,
+#panel ul {
+  margin: 0.15rem 0;
+}
+
+#panel ul {
+  padding-left: 1.25rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

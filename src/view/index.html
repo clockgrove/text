@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clockgrove</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Clockgrove</h1>
+
+      <form id="signin" hidden>
+        <p>Sign in with your player token to play and see what happens around you live. Leave it empty to play as a guest.</p>
+        <label for="token">Player token</label>
+        <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" />
+        <button type="submit" id="play">Play</button>
+        <p id="signin-error" role="alert"></p>
+      </form>
+
+      <p id="starting" hidden>Waiting for the game to start.</p>
+
+      <div id="game" hidden>
+        <div class="status-line">
+          <p id="status" role="status">Connecting…</p>
+          <button type="button" id="reconnect" hidden>Reconnect</button>
+        </div>
+
+        <div class="columns">
+          <div class="play">
+            <section id="transcript" role="log" aria-label="Transcript" aria-live="polite">
+              <ol></ol>
+            </section>
+            <button type="button" id="new-marker" hidden>0 new</button>
+
+            <p id="pending" hidden>
+              <span id="pending-text"></span>
+              <button type="button" id="cancel">Cancel</button>
+            </p>
+
+            <form id="command-form">
+              <label for="command" class="command-label">What do you do?</label>
+              <div class="command-row">
+                <input id="command" name="command" type="text" autocomplete="off" spellcheck="false" />
+                <button type="submit" id="send">Send</button>
+              </div>
+            </form>
+            <p class="fixed">Outcomes cannot be re-rolled.</p>
+            <div class="controls">
+              <button type="button" id="more">More</button>
+              <button type="button" id="share" hidden>Share to chat</button>
+            </div>
+            <fieldset class="mutes">
+              <legend>Mute</legend>
+              <label><input type="checkbox" id="mute-speech-to-me" value="speech-to-me" /> Speech to me</label>
+              <label><input type="checkbox" id="mute-nearby" value="nearby" /> Nearby talk</label>
+              <label><input type="checkbox" id="mute-ambient" value="ambient" /> Ambient</label>
+              <label><input type="checkbox" id="mute-system" value="system" /> System</label>
+            </fieldset>
+          </div>
+
+          <section id="panel" aria-labelledby="panel-title">
+            <h2 id="panel-title">Where you are</h2>
+            <div id="panel-body"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="alert" class="visually-hidden" role="alert" aria-live="assertive"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
