@@ -1,7 +1,9 @@
 // The MCP server: one action tool and three read-only tools over a shared set of games, served over stdio
 // or stateless streamable HTTP.
+import { randomBytes } from "node:crypto";
 import { createServer as createHttp, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { ContractDecodeError, type TraceOptions, w3cTraceparent } from "@clockgrove/client";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -67,6 +69,47 @@ function answer(rendered: Rendered) {
   };
 }
 
+function randomHex(bytes: number): string {
+  for (;;) {
+    const hex = randomBytes(bytes).toString("hex");
+    if (/[^0]/u.test(hex)) return hex;
+  }
+}
+
+/**
+ * The traceparent a tool call runs under: the caller's trace id and flags when its `_meta` holds a valid
+ * traceparent, else a new trace; either way with a new span id of this server's own.
+ */
+function callTraceparent(meta: Readonly<Record<string, unknown>> | undefined): string {
+  try {
+    const [, traceId, , flags] = w3cTraceparent(meta?.traceparent, "_meta.traceparent").split("-");
+    return `00-${traceId}-${randomHex(8)}-${flags}`;
+  } catch (error) {
+    if (!(error instanceof ContractDecodeError)) throw error;
+    return `00-${randomHex(16)}-${randomHex(8)}-00`;
+  }
+}
+
+/** Runs one tool call under its traceparent and names it in the result's `_meta`, errors included. */
+async function traced(
+  extra: { readonly _meta?: Readonly<Record<string, unknown>> | undefined },
+  run: (trace: TraceOptions) => Promise<Rendered>,
+) {
+  const traceparent = callTraceparent(extra._meta);
+  try {
+    return { ...answer(await run({ traceparent })), _meta: { traceparent } };
+  } catch (error) {
+    // The same result McpServer makes of a thrown error, plus the trace.
+    return {
+      content: [
+        { type: "text" as const, text: error instanceof Error ? error.message : String(error) },
+      ],
+      isError: true,
+      _meta: { traceparent },
+    };
+  }
+}
+
 /** An MCP server over `games`, acting with the player's token when one is given, else each game's guest. */
 export function createServer(games: Games, playerToken?: string): McpServer {
   const server = new McpServer({ name: "clockgrove-text", version: "0.0.0" });
@@ -79,7 +122,7 @@ export function createServer(games: Games, playerToken?: string): McpServer {
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    async () => answer(await games.start(playerToken)),
+    async (extra) => traced(extra, (trace) => games.start(playerToken, trace)),
   );
   server.registerTool(
     "act",
@@ -93,7 +136,8 @@ export function createServer(games: Games, playerToken?: string): McpServer {
       outputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
-    async ({ game_id, command }) => answer(await games.act(game_id, command, playerToken)),
+    async ({ game_id, command }, extra) =>
+      traced(extra, (trace) => games.act(game_id, command, playerToken, trace)),
   );
   server.registerTool(
     "state",
@@ -105,7 +149,8 @@ export function createServer(games: Games, playerToken?: string): McpServer {
       outputSchema,
       annotations: READ_ONLY,
     },
-    async ({ game_id }) => answer(await games.state(game_id, playerToken)),
+    async ({ game_id }, extra) =>
+      traced(extra, (trace) => games.state(game_id, playerToken, trace)),
   );
   server.registerTool(
     "why",
@@ -117,7 +162,7 @@ export function createServer(games: Games, playerToken?: string): McpServer {
       outputSchema,
       annotations: READ_ONLY,
     },
-    async ({ game_id }) => answer(await games.why(game_id, playerToken)),
+    async ({ game_id }, extra) => traced(extra, (trace) => games.why(game_id, playerToken, trace)),
   );
   server.registerTool(
     "recap",
@@ -129,7 +174,8 @@ export function createServer(games: Games, playerToken?: string): McpServer {
       outputSchema,
       annotations: READ_ONLY,
     },
-    async ({ game_id }) => answer(await games.recap(game_id, playerToken)),
+    async ({ game_id }, extra) =>
+      traced(extra, (trace) => games.recap(game_id, playerToken, trace)),
   );
   return server;
 }

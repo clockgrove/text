@@ -9,6 +9,7 @@ import {
   PrivateGameClient,
   type PrivateGameJournal,
   type PrivateGameWhyScore,
+  type TraceOptions,
 } from "@clockgrove/client";
 import { type Command, parseCommand } from "./commands.ts";
 import {
@@ -187,9 +188,9 @@ export class Games {
   }
 
   /** Starts a game: as the player when a token is given, else as a new guest. */
-  async start(playerToken?: string): Promise<Rendered> {
+  async start(playerToken?: string, trace?: TraceOptions): Promise<Rendered> {
     try {
-      const started = await this.#client.start(playerToken);
+      const started = await this.#client.start(playerToken, trace);
       const { answer } = started;
       const guestToken = playerToken === undefined ? started.token : undefined;
       const by = playerToken ?? guestToken;
@@ -211,11 +212,11 @@ export class Games {
   }
 
   /** Plays one typed command. */
-  act(gameId: string, text: string, playerToken?: string): Promise<Rendered> {
+  act(gameId: string, text: string, playerToken?: string, trace?: TraceOptions): Promise<Rendered> {
     return this.#with(gameId, playerToken, async (game, token) => {
       const command = parseCommand(text);
       // A cached answer serves only the token that fetched it; any other token asks the world first.
-      const last = cached(game, token) ?? (await this.#current(game, gameId, token));
+      const last = cached(game, token) ?? (await this.#current(game, gameId, token, trace));
       switch (command.kind) {
         case "unknown":
           return this.#view(game, last, {
@@ -231,17 +232,17 @@ export class Games {
             message: command.question,
           });
         case "look":
-          return this.#view(game, await this.#current(game, gameId, token), {
+          return this.#view(game, await this.#current(game, gameId, token, trace), {
             outcome: "done",
             message: "You look around.",
           });
         case "inventory":
-          return this.#view(game, await this.#current(game, gameId, token), {
+          return this.#view(game, await this.#current(game, gameId, token, trace), {
             outcome: "done",
             message: "You check what you carry.",
           });
         case "why":
-          return this.#why(game, gameId, token);
+          return this.#why(game, gameId, token, trace);
         case "examine": {
           const id = game.names.resolve(command.object, thingIds(last));
           if (id === undefined) {
@@ -263,15 +264,15 @@ export class Games {
           });
         }
         default:
-          return this.#act(game, gameId, token, last, command);
+          return this.#act(game, gameId, token, last, command, trace);
       }
     });
   }
 
   /** The current state; advances nothing. */
-  state(gameId: string, playerToken?: string): Promise<Rendered> {
+  state(gameId: string, playerToken?: string, trace?: TraceOptions): Promise<Rendered> {
     return this.#with(gameId, playerToken, async (game, token) =>
-      this.#view(game, await this.#current(game, gameId, token), {
+      this.#view(game, await this.#current(game, gameId, token, trace), {
         outcome: "done",
         message: "Here is where things stand.",
       }),
@@ -279,16 +280,16 @@ export class Games {
   }
 
   /** The last refusal and the score's points; advances nothing. */
-  why(gameId: string, playerToken?: string): Promise<Rendered> {
-    return this.#with(gameId, playerToken, (game, token) => this.#why(game, gameId, token));
+  why(gameId: string, playerToken?: string, trace?: TraceOptions): Promise<Rendered> {
+    return this.#with(gameId, playerToken, (game, token) => this.#why(game, gameId, token, trace));
   }
 
   /** The whole picture for a player who lost it: the state and every accepted action; advances nothing. */
-  recap(gameId: string, playerToken?: string): Promise<Rendered> {
+  recap(gameId: string, playerToken?: string, trace?: TraceOptions): Promise<Rendered> {
     return this.#with(gameId, playerToken, async (game, token) => {
       const [answer, journal] = await Promise.all([
-        this.#current(game, gameId, token),
-        this.#client.journal(gameId, token),
+        this.#current(game, gameId, token, trace),
+        this.#client.journal(gameId, token, trace),
       ]);
       return this.#view(game, answer, {
         outcome: "done",
@@ -318,8 +319,13 @@ export class Games {
     }
   }
 
-  async #current(game: Game, gameId: string, token: string): Promise<PrivateGameAnswer> {
-    const answer = await this.#client.current(gameId, token);
+  async #current(
+    game: Game,
+    gameId: string,
+    token: string,
+    trace?: TraceOptions,
+  ): Promise<PrivateGameAnswer> {
+    const answer = await this.#client.current(gameId, token, trace);
     game.last = { answer, by: tokenKey(token) };
     game.names.see(answer);
     return answer;
@@ -336,6 +342,7 @@ export class Games {
     token: string,
     last: PrivateGameAnswer,
     command: Action,
+    trace?: TraceOptions,
   ): Promise<Rendered> {
     const { names } = game;
     const ids = thingIds(last);
@@ -398,7 +405,7 @@ export class Games {
       default:
         throw new TypeError(`Unhandled command ${(command satisfies never as Command).kind}`);
     }
-    const answer = await this.#client.act(gameId, token, action);
+    const answer = await this.#client.act(gameId, token, action, trace);
     game.last = { answer, by: tokenKey(token) };
     const { refusal } = answer;
     if (refusal !== undefined) {
@@ -427,11 +434,11 @@ export class Games {
     return this.#view(game, answer, { outcome: "done", message: done });
   }
 
-  async #why(game: Game, gameId: string, token: string): Promise<Rendered> {
+  async #why(game: Game, gameId: string, token: string, trace?: TraceOptions): Promise<Rendered> {
     const [answer, why, score] = await Promise.all([
-      this.#current(game, gameId, token),
-      this.#client.why(gameId, token),
-      this.#client.whyScore(gameId, token),
+      this.#current(game, gameId, token, trace),
+      this.#client.why(gameId, token, trace),
+      this.#client.whyScore(gameId, token, trace),
     ]);
     game.names.see(answer);
     const refusal =
