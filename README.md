@@ -1,10 +1,10 @@
 # Clockgrove text
 
-**Play a [Clockgrove](https://github.com/clockgrove/clockgrove) world in words: look around, move, talk to its inhabitants and act, from any agent harness over MCP, and later from a web chat page.**
+**Play a [Clockgrove](https://github.com/clockgrove/clockgrove) world in words: look around, move, talk to its inhabitants and act, from any agent harness over MCP, or in its play view.**
 
-Think Zork, except the world is alive. Its inhabitants perceive, decide and talk on their own, and the world keeps going whether you look or not. This repository is an MCP server that gives a player a text view of it, and later a web chat page: you type what you want to do, the world answers, and you read what happened.
+Think Zork, except the world is alive. Its inhabitants perceive, decide and talk on their own, and the world keeps going whether you look or not. This repository is an MCP server that gives a player a text view of it, and a play view of the same game: you type what you want to do, the world answers, and you read what happened.
 
-The world is the engine's. The MCP server holds no world state and makes none up: everything you read comes from the engine's answers. Your harness's AI, or the web page's own, only turns your words into requests the engine understands and the engine's results into prose. It connects to a running world with a token the world trusts (a guest token the world issues for each new game, or the player's own from the game's identity provider), and the world checks that token on every request.
+The world is the engine's. The MCP server and its play view hold no world state and makes none up: everything you read comes from the engine's answers. Your harness's AI, or the web page's own, only turns your words into requests the engine understands and the engine's results into prose. It connects to a running world with a token the world trusts (a guest token the world issues for each new game, or the player's own from the game's identity provider), and the world checks that token on every request.
 
 ## How it fits
 
@@ -48,6 +48,15 @@ The command words are `look`/`l`, `go <exit>` and the directions `n`, `s`, `e`, 
 
 Every answer is prose plus the facts (where you are, the exits, what you see, what you carry, what you perceived since your last action) within 400 tokens, the same facts as MCP structured content, and one outcome: done, not understood, impossible (with a short code such as `blocked`, `not-here`, `not-carried` or `too-dark`, and the world's sentence), no effect, needs clarification, or ended.
 
+## The play view
+
+The play view is one HTML page, built once into `dist/view/index.html` and delivered two ways:
+
+- As an [MCP App](https://github.com/modelcontextprotocol/ext-apps): `start_game` links the resource `ui://clockgrove/play.html`, which hosts that render MCP Apps show beside the conversation. The view plays through app-only tools (`view_session`, `view_act`, `view_state`) that the host keeps from the model.
+- As a page at `/` of the HTTP server, for example `http://127.0.0.1:3333/`.
+
+Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log.
+
 A game played on your own token goes on after the MCP server restarts. A guest game ends when the MCP server restarts, since its guest token is never written anywhere; its id then answers `ended` with the code `guest-game-ended`, and you start a new game.
 
 ## Status
@@ -63,10 +72,12 @@ corepack enable
 pnpm install --frozen-lockfile --ignore-scripts   # the MCP server, the engine's SDK and its world toolchain, from npm
 pnpm check   # format, import boundaries and types
 pnpm test    # tests
-pnpm build   # dist/
+pnpm build   # dist/, with the play view in dist/view/
+pnpm dev     # a local world and the server; prints the page's URL and a player token
+pnpm journeys   # browser journeys of the play view (after pnpm build)
 ```
 
-The MCP server builds against the engine's SDK, `@clockgrove/client`, and runs its local world with the engine's toolchain, `clockgrove`, each at one exact version in [`package.json`](package.json). `pnpm check` and `pnpm build` need nothing else. `pnpm test` plays the test pack on a local world, so it, like any local world, also needs [PostgreSQL 18](https://www.postgresql.org/) with [pgvector](https://github.com/pgvector/pgvector) 0.8 on `PATH`:
+The MCP server builds against the engine's SDK, `@clockgrove/client`, and runs its local world with the engine's toolchain, `clockgrove`, each at one exact version in [`package.json`](package.json). The play view uses `@modelcontextprotocol/ext-apps` and is bundled into one file by Vite with `vite-plugin-singlefile`; its journeys run in Playwright with `@axe-core/playwright` (`pnpm exec playwright install chromium` once). `pnpm check` and `pnpm build` need nothing else. `pnpm test`, `pnpm dev` and `pnpm journeys` play the test pack on a local world, so they, like any local world, also need [PostgreSQL 18](https://www.postgresql.org/) with [pgvector](https://github.com/pgvector/pgvector) 0.8 on `PATH`:
 
 ```bash
 pnpm exec clockgrove world dev --pack test/world/pack --port 0   # a local world on this repository's test pack

@@ -61,7 +61,13 @@ function facts(answer: Answer) {
 }
 
 test("act takes a game id and a command and names the common command words", async () => {
-  const { tools } = await mcp().listTools();
+  const { tools: listed } = await mcp().listTools();
+  // The play view's app-only tools are hidden from the model (test/view.test.ts covers them).
+  const tools = listed.filter((tool) =>
+    ((tool._meta?.ui as { visibility?: string[] } | undefined)?.visibility ?? ["model"]).includes(
+      "model",
+    ),
+  );
   expect(tools.map((tool) => tool.name).sort()).toEqual([
     "act",
     "recap",
