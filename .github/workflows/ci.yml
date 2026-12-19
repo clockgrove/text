@@ -2,8 +2,9 @@ name: CI
 
 # The fast tier, on every pull request and merge-queue entry: licence metadata (REUSE 3.3), then,
 # against the engine's SDK and world toolchain as published on npm, `pnpm check` (Biome, the
-# dependency boundary, type-check), `pnpm test` (unit and contract tests) and `pnpm build`. Tests
-# that need a local world (PostgreSQL with pgvector) or a browser run in their own workflow, not here.
+# dependency boundary, type-check), `pnpm test` (the tests, the MCP server's against a local world
+# of the test pack, which needs PostgreSQL 18 with pgvector) and `pnpm build`. Tests that need a
+# browser run in their own workflow, not here.
 on:
   pull_request:
   merge_group:
@@ -52,6 +53,22 @@ jobs:
 
       - name: Check
         run: pnpm check
+
+      # `clockgrove world dev` needs PostgreSQL 18 with pgvector on PATH, and the runner image has no
+      # pgvector. The engine's own toolchain script installs both; it is fetched at a pinned engine
+      # commit (the `clockgroveRevision` of the pinned `clockgrove`) and checked before it runs.
+      - name: Install PostgreSQL 18 with pgvector
+        env:
+          TOOLCHAIN_COMMIT: 8d6cdb63378559df5a969e5e44b6957a1fb8130f
+          TOOLCHAIN_SHA256: 81c237eff48063be77cce6aadcfe8583549121db2589fc5ba8f6c75d9914a436
+        run: |
+          script="$RUNNER_TEMP/scripts/ci/toolchain.sh"
+          mkdir -p "$(dirname "$script")"
+          curl --fail --silent --show-error --location --retry 3 --output "$script" \
+            "https://raw.githubusercontent.com/clockgrove/clockgrove/$TOOLCHAIN_COMMIT/scripts/ci/toolchain.sh"
+          echo "$TOOLCHAIN_SHA256  $script" | sha256sum --check --strict
+          bash "$script" postgresql pgvector
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
 
       - name: Test
         run: pnpm test
