@@ -77,7 +77,10 @@ export async function call(
   name: string,
   args: Record<string, unknown> = {},
 ): Promise<Answer> {
-  const result = await client.callTool({ name, arguments: args });
+  return answerOf(name, await client.callTool({ name, arguments: args }));
+}
+
+function answerOf(name: string, result: Awaited<ReturnType<Client["callTool"]>>): Answer {
   const content = result.content as { type: string; text?: string }[];
   if (result.isError === true || content.length !== 1 || content[0]?.type !== "text") {
     throw new Error(`${name} did not answer one text block: ${JSON.stringify(result)}`);
@@ -86,6 +89,21 @@ export async function call(
     text: content[0].text as string,
     structured: (result.structuredContent ?? {}) as Answer["structured"],
   };
+}
+
+/** Calls tool `name` with `_meta` when given, and returns its answer with the result's `_meta`. */
+export async function callWithMeta(
+  client: Client,
+  name: string,
+  args: Record<string, unknown> = {},
+  meta?: Record<string, unknown>,
+): Promise<{ answer: Answer; meta: Record<string, unknown> | undefined }> {
+  const result = await client.callTool({
+    name,
+    arguments: args,
+    ...(meta === undefined ? {} : { _meta: meta }),
+  });
+  return { answer: answerOf(name, result), meta: result._meta };
 }
 
 /** Plays `command` in `gameId` through the `act` tool. */

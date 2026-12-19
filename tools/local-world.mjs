@@ -7,6 +7,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,4 +95,67 @@ export function startWorld({
   });
   ready.catch(() => undefined);
   return { ready, exited, stop };
+}
+
+// The world's runtime answers each request with a `traceresponse` header naming the trace id it
+// handled the request under, but prints no request log. This proxy keeps that log: one entry per
+// request, with the `traceparent` sent and the `traceresponse` answered. Authorization and bodies
+// are forwarded but never logged.
+const HOP_BY_HOP = new Set([
+  "connection",
+  "content-encoding",
+  "content-length",
+  "host",
+  "keep-alive",
+  "transfer-encoding",
+]);
+
+/**
+ * A loopback HTTP proxy to the world at `origin` that records each request. Resolves once it listens.
+ */
+export async function logRequests(origin) {
+  const entries = [];
+  const server = createServer(async (request, response) => {
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (value !== undefined && !HOP_BY_HOP.has(name)) {
+          headers.set(name, Array.isArray(value) ? value.join(", ") : value);
+        }
+      }
+      const answer = await fetch(new URL(request.url ?? "/", origin), {
+        method: request.method,
+        headers,
+        body: chunks.length === 0 ? undefined : Buffer.concat(chunks),
+      });
+      const traceparent = request.headers.traceparent;
+      entries.push({
+        method: request.method,
+        path: request.url,
+        traceparent: Array.isArray(traceparent) ? traceparent.join(", ") : traceparent,
+        traceresponse: answer.headers.get("traceresponse") ?? undefined,
+      });
+      const body = Buffer.from(await answer.arrayBuffer());
+      const out = {};
+      for (const [name, value] of answer.headers) if (!HOP_BY_HOP.has(name)) out[name] = value;
+      response.writeHead(answer.status, { ...out, "content-length": body.length });
+      response.end(body);
+    } catch (error) {
+      response.writeHead(502).end(String(error));
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  return {
+    origin: `http://127.0.0.1:${port}`,
+    entries,
+    close: () =>
+      new Promise((resolve, reject) => {
+        server.closeAllConnections();
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
 }

@@ -68,3 +68,25 @@ export interface LocalWorld {
 }
 
 export declare function startWorld(options?: StartWorldOptions): LocalWorld;
+
+/** One request the proxy forwarded to the world. Authorization and bodies are never logged. */
+export interface LoggedRequest {
+  readonly method: string;
+  /** The path and query. */
+  readonly path: string;
+  /** The request's `traceparent` header. */
+  readonly traceparent: string | undefined;
+  /** The world's `traceresponse` header: the trace context it handled the request under. */
+  readonly traceresponse: string | undefined;
+}
+
+export interface RequestLog {
+  /** The proxy's origin; send world requests here. */
+  readonly origin: string;
+  /** Every request so far, in the order the world answered. */
+  readonly entries: readonly LoggedRequest[];
+  close(): Promise<void>;
+}
+
+/** A loopback proxy to the world at `origin` that logs each request's trace headers. */
+export declare function logRequests(origin: string): Promise<RequestLog>;
