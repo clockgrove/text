@@ -20,14 +20,23 @@ export const WORLD_COMMAND = path.resolve(
 export const WORLD_PACK = path.join(root, "test/world/pack");
 
 /**
- * Starts a world of the test pack on a free loopback port, in the pack's named `scenario` when one
- * is given (test/world/pack/local-scenarios/<scenario>.json). `ready` resolves with its ready line, parsed
- * (origin, scene, scope, spaces, pack, seed, scenario, owner, player and mcp), and rejects when the world exits first or
- * prints something else. `stop()` sends SIGTERM, at any time, and resolves with the command's exit
+ * Starts a world of the test pack on loopback `port` (by default 0, a free one), in the pack's named
+ * `scenario` when one is given (test/world/pack/local-scenarios/<scenario>.json). With a
+ * `stateDirectory`, the world keeps its private games there (as its `XDG_STATE_HOME`) rather than in
+ * the user's state directory: a test's games stay its own, and a world started again on the same
+ * port and state directory resumes them. `ready` resolves with its ready line, parsed (origin,
+ * scene, scope, spaces, pack, seed, scenario, owner, player and mcp), and rejects when the world
+ * exits first or prints something else. `stop()` sends SIGTERM, at any time, and resolves with the command's exit
  * code; `exited` resolves with it however the world ends. The world's progress and logs go to this
  * process's stderr.
  */
-export function startWorld({ seed, scenario, command = WORLD_COMMAND } = {}) {
+export function startWorld({
+  seed,
+  scenario,
+  port = 0,
+  stateDirectory,
+  command = WORLD_COMMAND,
+} = {}) {
   const world = spawn(
     process.execPath,
     [
@@ -37,11 +46,18 @@ export function startWorld({ seed, scenario, command = WORLD_COMMAND } = {}) {
       "--pack",
       WORLD_PACK,
       "--port",
-      "0",
+      String(port),
       ...(seed === undefined ? [] : ["--seed", seed]),
       ...(scenario === undefined ? [] : ["--scenario", scenario]),
     ],
-    { cwd: root, stdio: ["ignore", "pipe", "inherit"] },
+    {
+      cwd: root,
+      env:
+        stateDirectory === undefined
+          ? process.env
+          : { ...process.env, XDG_STATE_HOME: stateDirectory },
+      stdio: ["ignore", "pipe", "inherit"],
+    },
   );
   const exited = once(world, "exit").then(([code, signal]) => code ?? `signal ${signal}`);
   const stop = () => {
