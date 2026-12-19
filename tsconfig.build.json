@@ -3,7 +3,11 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "types": ["node"]
+    "types": ["node"],
+    // @modelcontextprotocol/ext-apps 1.7.5 ships .d.ts files with extensionless relative imports
+    // (rejected under NodeNext) that reference DOM types; this code is checked, its libraries are not.
+    "skipLibCheck": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/view"]
 }

@@ -1,10 +1,11 @@
 // The text client's dependency rule (AGENTS.md): it talks to the engine only through @clockgrove/client,
-// the SDK the engine publishes on npm, and the protocol. The client's source imports nothing else from
-// the engine, and beside Node.js's built-ins nothing else at all but the packages named here (any of
-// their subpaths): the official MCP TypeScript SDK (@modelcontextprotocol/sdk) and zod, the schema
-// library its tools take, until a pull request names a new one. No source, test, script or config imports another engine package or the world
-// toolchain (`clockgrove`): a local world is the toolchain's world command, run as a process
-// (tools/local-world.mjs). Run by `pnpm check`.
+// the SDK the engine publishes on npm, and the protocol. The client's source (src/, its browser view in
+// src/view/ included) imports nothing else from the engine, and beside Node.js's built-ins nothing else
+// at all but the packages named here (any of their subpaths): the official MCP TypeScript SDK
+// (@modelcontextprotocol/sdk), its MCP Apps extension (@modelcontextprotocol/ext-apps) and zod, the
+// schema library its tools take, until a pull request names a new one. No source, test, journey,
+// script or config imports another engine package or the world toolchain (`clockgrove`): a local world
+// is the toolchain's world command, run as a process (tools/local-world.mjs). Run by `pnpm check`.
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +13,12 @@ import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = path.join(root, "src");
-const APP_PACKAGES = new Set(["@clockgrove/client", "@modelcontextprotocol/sdk", "zod"]);
+const APP_PACKAGES = new Set([
+  "@clockgrove/client",
+  "@modelcontextprotocol/ext-apps",
+  "@modelcontextprotocol/sdk",
+  "zod",
+]);
 const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/u;
 const SKIPPED = new Set(["node_modules", "dist", ".git"]);
 
@@ -86,7 +92,9 @@ for (const file of await files(app)) {
 const everywhere = [
   ...(await files(root, false)),
   ...(
-    await Promise.all(["src", "test", "tools", "scripts"].map((dir) => files(path.join(root, dir))))
+    await Promise.all(
+      ["src", "test", "journeys", "tools", "scripts"].map((dir) => files(path.join(root, dir))),
+    )
   ).flat(),
 ];
 for (const file of everywhere) {
