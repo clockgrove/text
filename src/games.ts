@@ -270,6 +270,7 @@ export class Games {
 
   async #current(game: Game, gameId: string, token: string): Promise<PrivateGameAnswer> {
     game.last = await this.#client.current(gameId, token);
+    game.names.see(game.last);
     return game.last;
   }
 
