@@ -1,3 +1,4 @@
+import type { BrowserScope } from "@clockgrove/client";
 import { App } from "@modelcontextprotocol/ext-apps";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -35,10 +36,20 @@ export interface Answer {
   };
 }
 
-/** The world to reach live; `token` is null for a guest and otherwise "", as the token itself stays in this module. */
+/**
+ * The world to reach live: its origin, whether a player (not a guest) is signed in, and the place in the world
+ * the server found for that player. The player's token never reaches the view through it.
+ */
 export interface Session {
   readonly origin: string;
-  readonly token: string | null;
+  readonly player: boolean;
+  readonly scope: BrowserScope | null;
+}
+
+/** The world's answer to a connection-ticket request the server made with the player's token. */
+export interface TicketAnswer {
+  readonly status: number;
+  readonly answer: unknown;
 }
 
 export interface Bridge {
@@ -47,6 +58,8 @@ export interface Bridge {
   act(gameId: string, command: string): Promise<Answer>;
   state(gameId: string): Promise<Answer>;
   session(): Promise<Session>;
+  /** A short-lived ticket for the live feed's socket at `scope`, fetched by the server. */
+  ticket(scope: BrowserScope): Promise<TicketAnswer>;
   share?(text: string): Promise<void>;
   seen?(summary: string): Promise<void>;
   /** Later results of the game's tools that the chat host forwards to the app. */
@@ -57,14 +70,6 @@ interface ToolResult {
   readonly structuredContent?: Record<string, unknown> | undefined;
   readonly content?: readonly { type: string; text?: string }[] | undefined;
   readonly isError?: boolean | undefined;
-}
-
-// The player's token lives only here, in memory, for as long as the page is open.
-let token: string | null = null;
-
-/** The live feed's credential: the token held in memory. */
-export function liveCredential(): Promise<string> {
-  return token === null ? Promise.reject(new Error("No player token.")) : Promise.resolve(token);
 }
 
 function text(result: ToolResult): string {
@@ -82,10 +87,26 @@ function toAnswer(result: ToolResult): Answer {
 
 function toSession(result: ToolResult): Session {
   const structured = result.structuredContent ?? {};
+  if (result.isError || typeof structured.origin !== "string")
+    throw new Error(text(result) || "The server did not say where the world is.");
+  const scope = structured.scope;
   return {
-    origin: typeof structured.origin === "string" ? structured.origin : "",
-    token: typeof structured.token === "string" ? structured.token : null,
+    origin: structured.origin,
+    player: structured.player === true,
+    scope: typeof scope === "object" && scope !== null ? (scope as BrowserScope) : null,
   };
+}
+
+function toTicket(result: ToolResult): TicketAnswer {
+  const structured = result.structuredContent ?? {};
+  if (result.isError || typeof structured.status !== "number")
+    throw new Error(text(result) || "The server gave no ticket.");
+  return { status: structured.status, answer: structured.answer };
+}
+
+function scopeArguments(scope: BrowserScope): Record<string, string> {
+  const { tenantId, worldId, timelineId, spaceId } = scope;
+  return { tenantId, worldId, timelineId, spaceId };
 }
 
 /** True inside a chat app's MCP Apps frame. */
@@ -121,9 +142,10 @@ export function appBridge(): Bridge {
       return toAnswer(await call("view_state", { game_id: gameId }));
     },
     async session() {
-      const session = toSession(await call("view_session", {}));
-      token = session.token;
-      return { origin: session.origin, token: session.token === null ? null : "" };
+      return toSession(await call("view_session", {}));
+    },
+    async ticket(scope) {
+      return toTicket(await call("view_ticket", scopeArguments(scope)));
     },
     async share(message) {
       await app.sendMessage({ role: "user", content: [{ type: "text", text: message }] });
@@ -146,7 +168,8 @@ export function appBridge(): Bridge {
 
 /** The standalone page's bridge: an MCP client of this server's `/mcp`, signed in with the player's token. */
 export function pageBridge(playerToken: string): Bridge {
-  token = playerToken === "" ? null : playerToken;
+  // The player's token lives only here, in memory, for as long as the page is open.
+  const token = playerToken === "" ? null : playerToken;
   let client: Promise<Client> | undefined;
   const connected = (): Promise<Client> => {
     client ??= (async () => {
@@ -178,8 +201,10 @@ export function pageBridge(playerToken: string): Bridge {
       return toAnswer(await call("view_state", { game_id: gameId }));
     },
     async session() {
-      const session = toSession(await call("view_session", {}));
-      return { origin: session.origin, token: session.token === null ? null : "" };
+      return toSession(await call("view_session", {}));
+    },
+    async ticket(scope) {
+      return toTicket(await call("view_ticket", scopeArguments(scope)));
     },
   };
 }

@@ -8,8 +8,8 @@ import {
   type SceneStreamStatus,
   type SceneWhoIsHereResult,
   sceneSocket,
-  WorldClient,
 } from "@clockgrove/client";
+import type { TicketAnswer } from "./bridge.ts";
 
 export type LiveCategory = "speech-to-me" | "nearby" | "ambient" | "system";
 
@@ -115,20 +115,37 @@ function toEvent(record: Observed, names: ReadonlyMap<string, string>, serial: n
   };
 }
 
+/** The world's answer to the ticket request as the SDK's ticket exchange reads it, the request made by the server. */
+function ticketResponse(answer: TicketAnswer): Response {
+  const status =
+    answer.status >= 200 && answer.status <= 599 && answer.status !== 204 ? answer.status : 502;
+  return new Response(JSON.stringify(answer.answer ?? null), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** Never asked for: the server makes the ticket request with the player's token, which the view never holds. */
+const NO_CREDENTIAL = (): Promise<string> => Promise.resolve("held-by-the-server");
+
+/**
+ * Follows the world's perception feed for `scope`: a WebSocket straight to the world at `origin`, opened with a
+ * short-lived ticket the server fetches with the player's token (`ticket`), anew at each reconnection.
+ */
 export function connectLive(options: {
   readonly origin: string;
-  readonly credential: () => Promise<string>;
+  readonly scope: BrowserScope;
+  readonly ticket: (scope: BrowserScope) => Promise<TicketAnswer>;
   readonly onEvent: (event: LiveEvent) => void;
   readonly onStatus: (status: LiveStatus) => void;
   readonly window?: Window;
 }): Live {
-  const { origin, credential, onEvent, onStatus } = options;
+  const { origin, scope, ticket, onEvent, onStatus } = options;
   const win: Window | undefined = options.window ?? globalThis.window;
   const names = new Map<string, string>();
   const seen = new Set<string>();
   let serial = 0;
   let client: SceneProjectionClient | undefined;
-  let lookup: AbortController | undefined;
   let closed = false;
   let current: LiveStatus["kind"] | undefined;
   let everLive = false;
@@ -189,29 +206,15 @@ export function connectLive(options: {
     });
   };
 
-  const start = async (): Promise<void> => {
+  const start = (): void => {
     report({ kind: "connecting" });
-    lookup?.abort();
-    const controller = new AbortController();
-    lookup = controller;
-    let scope: BrowserScope | undefined;
-    try {
-      const directory = await new WorldClient(origin).readDirectory(credential, controller.signal);
-      scope = directory.entries[0];
-    } catch {
-      if (lookup === controller)
-        report({ kind: "unavailable", reason: "The world could not be reached." });
-      return;
-    }
-    if (closed || lookup !== controller) return;
-    if (scope === undefined) {
-      report({ kind: "unavailable", reason: "This sign-in has no place in a world to watch." });
-      return;
-    }
-    const found = scope;
     const scene = new SceneProjectionClient(
-      found,
-      (signal) => sceneSocket(found, credential, origin, { signal }),
+      scope,
+      (signal) =>
+        sceneSocket(scope, NO_CREDENTIAL, origin, {
+          signal,
+          fetch: async () => ticketResponse(await ticket(scope)),
+        }),
       changed,
       undefined,
       undefined,
@@ -225,7 +228,7 @@ export function connectLive(options: {
   const reconnect = (): void => {
     if (closed) return;
     if (client) open(client);
-    else void start();
+    else start();
   };
 
   const resume = (): void => {
@@ -237,7 +240,7 @@ export function connectLive(options: {
   win?.document.addEventListener("visibilitychange", onVisibility);
   win?.addEventListener("online", resume);
 
-  void start();
+  start();
 
   return {
     reconnect,
@@ -246,7 +249,6 @@ export function connectLive(options: {
       closed = true;
       win?.document.removeEventListener("visibilitychange", onVisibility);
       win?.removeEventListener("online", resume);
-      lookup?.abort();
       const scene = client;
       client = undefined;
       void scene?.disconnect();

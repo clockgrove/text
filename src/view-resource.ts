@@ -19,13 +19,18 @@ export async function viewHtml(): Promise<string> {
   }
 }
 
-/** The world's origin in the forms the view connects with: http(s) for requests, ws(s) for its live feed. */
+/**
+ * The world's origin as the view connects to it: only its live feed's WebSocket (ws or wss), which needs no CORS.
+ * Every request to the world beside it is made by the MCP server.
+ */
 export function worldConnectOrigins(origin: string): string[] {
-  const http = new URL(origin).origin;
-  return [http, http.replace(/^http/u, "ws")];
+  return [new URL(origin).origin.replace(/^http/u, "ws")];
 }
 
-/** The standalone page's Content-Security-Policy: inline script and style, connections only to itself and the world. */
+/**
+ * The standalone page's Content-Security-Policy: inline script and style, connections only to itself (its
+ * MCP server) and the world's live feed at `origin`.
+ */
 export function pageCsp(origin: string): string {
   return [
     "default-src 'none'",

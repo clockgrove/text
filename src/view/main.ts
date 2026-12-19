@@ -1,11 +1,4 @@
-import {
-  type Answer,
-  appBridge,
-  type Bridge,
-  insideHost,
-  liveCredential,
-  pageBridge,
-} from "./bridge.ts";
+import { type Answer, appBridge, type Bridge, insideHost, pageBridge } from "./bridge.ts";
 import {
   connectLive,
   type Live,
@@ -231,15 +224,27 @@ async function startLive(): Promise<void> {
   if (!bridge) return;
   try {
     const session = await bridge.session();
-    if (session.token === null || session.origin === "") {
+    if (!session.player) {
       ui.status.textContent =
         "No live feed for guests: sign in with a player token to see live events.";
       ui.reconnect.hidden = true;
       return;
     }
-    live = connectLive({ origin: session.origin, credential: liveCredential, onEvent, onStatus });
+    if (session.scope === null) {
+      onStatus({ kind: "unavailable", reason: "This sign-in has no place in a world to watch." });
+      return;
+    }
+    const scope = session.scope;
+    const source = bridge;
+    live = connectLive({
+      origin: session.origin,
+      scope,
+      ticket: (at) => source.ticket(at),
+      onEvent,
+      onStatus,
+    });
   } catch {
-    onStatus({ kind: "unavailable", reason: "the server did not say where the world is." });
+    onStatus({ kind: "unavailable", reason: "The world could not be reached." });
   }
 }
 

@@ -44,10 +44,10 @@ Every answer is prose plus the facts (where you are, the exits, what you see, wh
 
 The play view is one HTML page, built once into `dist/view/index.html` and delivered two ways:
 
-- As an [MCP App](https://github.com/modelcontextprotocol/ext-apps): `start_game` links the resource `ui://clockgrove/play.html`, which hosts that render MCP Apps show beside the conversation. The view plays through app-only tools (`view_session`, `view_act`, `view_state`) that the host keeps from the model.
+- As an [MCP App](https://github.com/modelcontextprotocol/ext-apps): `start_game` links the resource `ui://clockgrove/play.html`, which hosts that render MCP Apps show beside the conversation. The view plays through app-only tools (`view_session`, `view_ticket`, `view_act`, `view_state`) that the host keeps from the model.
 - As a page at `/` of the HTTP server, for example `http://127.0.0.1:3333/`.
 
-Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log. Over HTTP it reaches the world's live routes (`/v1/runtime/world-directory`, `/v1/connection-tickets`, the `/v1/projection` WebSocket) through the server itself, which relays them with CORS.
+Either way the view follows the world live and keeps your token in memory only: never in storage, a URL or a log. The MCP server reads the player's place in the world and asks the world for each short-lived connection ticket with your token; the view opens its live WebSocket straight to the world with that ticket, so the live feed never carries your token, over stdio or HTTP alike. The world's origin must be reachable from where the view runs.
 
 A game played on your own token goes on after the server restarts. A guest game ends when the server restarts, since its guest token is never written anywhere; its id then answers `ended` with the code `guest-game-ended`, and you start a new game.
 

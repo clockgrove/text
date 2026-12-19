@@ -4,6 +4,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { request as httpRequest } from "node:http";
 import path from "node:path";
 import { WorldClient } from "@clockgrove/client";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -24,7 +25,7 @@ import {
 
 const VIEW_URI = "ui://clockgrove/play.html";
 const APP_MIME_TYPE = "text/html;profile=mcp-app";
-const APP_TOOLS = ["view_act", "view_session", "view_state"];
+const APP_TOOLS = ["view_act", "view_session", "view_state", "view_ticket"];
 
 let stateDirectory: string | undefined;
 let devStateDirectory: string | undefined;
@@ -78,7 +79,6 @@ afterAll(async () => {
 });
 
 const page = () => new URL("/", (server as { url: string }).url);
-const serverOrigin = () => page().origin;
 
 /** `pnpm test` may run before `pnpm build`; once the view is built, the page served must be it. */
 function expectBuiltView(html: string): void {
@@ -135,39 +135,75 @@ describe("app-only tools", () => {
 });
 
 describe("the player's token", () => {
-  test("view_session hands the view the caller's own token and this server as its way to the world, never in its text", async () => {
+  test("view_session tells the view where the world is and the player's place in it, never the token", async () => {
+    const credential = () => Promise.resolve(ready.player.credential);
+    const directory = await new WorldClient(ready.origin).readDirectory(
+      credential,
+      AbortSignal.timeout(10_000),
+    );
+    expect(directory.entries.length).toBeGreaterThan(0);
     const own = await call(player as Client, "view_session");
-    expect(own.structured).toEqual({ origin: serverOrigin(), token: ready.player.credential });
-    expect(own.text).not.toContain(ready.player.credential);
+    expect(own.structured).toEqual({
+      origin: new URL(ready.origin).origin,
+      player: true,
+      scope: directory.entries[0],
+    });
+    expect(JSON.stringify(own)).not.toContain(ready.player.credential);
     expect((await call(guest as Client, "view_session")).structured).toEqual({
-      origin: serverOrigin(),
-      token: null,
+      origin: new URL(ready.origin).origin,
+      player: false,
+      scope: null,
     });
   });
 
-  test("the world's directory read through this server answers as the world does, to any page", async () => {
-    const credential = () => Promise.resolve(ready.player.credential);
-    const direct = await new WorldClient(ready.origin).readDirectory(
-      credential,
-      AbortSignal.timeout(10_000),
-    );
-    const proxied = await new WorldClient(serverOrigin()).readDirectory(
-      credential,
-      AbortSignal.timeout(10_000),
-    );
-    expect(proxied.entries.length).toBeGreaterThan(0);
-    expect(proxied).toEqual(direct);
-    const response = await fetch(new URL("/v1/runtime/world-directory", serverOrigin()), {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${ready.player.credential}`,
-        "content-type": "application/json",
-        origin: "https://elsewhere.example",
-      },
-      body: JSON.stringify({ version: 1 }),
+  test("view_ticket hands the view a ticket the world issued for the player, and a guest none", async () => {
+    const { scope } = (await call(player as Client, "view_session")).structured as unknown as {
+      scope: { tenantId: string; worldId: string; timelineId: string; spaceId: string };
+    };
+    const ids = {
+      tenantId: scope.tenantId,
+      worldId: scope.worldId,
+      timelineId: scope.timelineId,
+      spaceId: scope.spaceId,
+    };
+    const own = await call(player as Client, "view_ticket", ids);
+    expect(own.structured).toMatchObject({ status: 200, answer: { ticket: expect.any(String) } });
+    expect(JSON.stringify(own)).not.toContain(ready.player.credential);
+    expect((await call(guest as Client, "view_ticket", ids)).structured).toEqual({
+      status: 401,
+      answer: null,
     });
-    expect(response.status).toBe(200);
-    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+  });
+
+  test("the server relays no request to the world, whatever host its target names", async () => {
+    const status = (target: string) =>
+      new Promise<number>((resolve, reject) => {
+        const url = new URL((server as { url: string }).url);
+        const outgoing = httpRequest(
+          {
+            host: url.hostname,
+            port: url.port,
+            path: target,
+            method: "POST",
+            headers: { authorization: `Bearer ${ready.player.credential}` },
+          },
+          (answer) => {
+            answer.resume();
+            resolve(answer.statusCode ?? 0);
+          },
+        );
+        outgoing.on("error", reject);
+        outgoing.end("{}");
+      });
+    for (const route of [
+      "/v1/runtime/world-directory",
+      "/v1/connection-tickets",
+      "/v1/projection",
+    ]) {
+      expect(await status(route), route).toBe(404);
+      expect(await status(`//127.0.0.1:1${route}`), route).toBe(404);
+      expect(await status(`http://127.0.0.1:1${route}`), route).toBe(404);
+    }
   });
 
   test("the page neither echoes a token from its URL nor lets it be cached or sent on", async () => {
