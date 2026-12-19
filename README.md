@@ -48,6 +48,8 @@ The command words are `look`/`l`, `go <exit>` and the directions `n`, `s`, `e`, 
 
 Every answer is prose plus the facts (where you are, the exits, what you see, what you carry, what you perceived since your last action) within 400 tokens, the same facts as MCP structured content, and one outcome: done, not understood, impossible (with a short code such as `blocked`, `not-here`, `not-carried` or `too-dark`, and the world's sentence), no effect, needs clarification, or ended.
 
+A game played on your own token goes on after the MCP server restarts. A guest game ends when the MCP server restarts, since its guest token is never written anywhere; its id then answers `ended` with the code `guest-game-ended`, and you start a new game.
+
 ## Status
 
 This is early, pre-1.0 software with no release. Issues are welcome. Pull requests from outside contributors are not accepted before 1.0.

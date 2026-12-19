@@ -69,4 +69,27 @@ describe("Games", () => {
       expect(text).toContain("thing");
     }
   });
+
+  it("answers a guest game's id on a restarted server with a fixed ended outcome", async () => {
+    const before = new Games("http://world.test", world("guest-token", []));
+    await before.start();
+    const restarted = new Games("http://world.test", world("guest-token", []));
+    const sentence =
+      "That guest game ended when the server restarted. Start a new game to play again.";
+    for (const rendered of [
+      await restarted.act(GAME, "look"),
+      await restarted.state(GAME),
+      await restarted.why(GAME),
+      await restarted.recap(GAME),
+    ]) {
+      expect(rendered.structured).toEqual({
+        outcome: "ended",
+        code: "guest-game-ended",
+        message: sentence,
+        reason: sentence,
+      });
+      expect(rendered.text).toContain(sentence);
+      expect(rendered.text).not.toContain("unknown-game");
+    }
+  });
 });

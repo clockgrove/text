@@ -1,5 +1,5 @@
 // Restarts: a player's game goes on through a new MCP server, a guest's game goes on through a restarted
-// world, and a guest's game is gone from an MCP server that never held its guest token.
+// world, and a guest's game ends, with a fixed answer, on an MCP server that never held its guest token.
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startHttpServer } from "../src/server.ts";
 import type { LocalWorld, WorldReady } from "../tools/local-world.mjs";
@@ -64,7 +64,7 @@ test("a player's game goes on through a restarted MCP server", async () => {
   }
 });
 
-test("a guest's game goes on through a restarted world, and is unknown to a new MCP server", async () => {
+test("a guest's game goes on through a restarted world, and has ended on a new MCP server", async () => {
   const server = await serve();
   const client = await connectHttp(server.url);
   try {
@@ -85,13 +85,22 @@ test("a guest's game goes on through a restarted world, and is unknown to a new 
 
     const fresh = await connectHttp((await serve()).url);
     try {
-      const unknown = await act(fresh, gameId, "s");
-      expect(unknown.structured).toEqual({
-        outcome: "impossible",
-        code: "unknown-game",
-        message: "No game with that id is open on this server.",
-        reason: "No game with that id is open on this server.",
+      const sentence =
+        "That guest game ended when the server restarted. Start a new game to play again.";
+      const ended = await act(fresh, gameId, "s");
+      expect(ended.structured).toEqual({
+        outcome: "ended",
+        code: "guest-game-ended",
+        message: sentence,
+        reason: sentence,
       });
+      expect(ended.text).toContain(sentence);
+      for (const tool of ["state", "recap"]) {
+        expect((await call(fresh, tool, { game_id: gameId })).structured).toMatchObject({
+          outcome: "ended",
+          code: "guest-game-ended",
+        });
+      }
     } finally {
       await fresh.close();
     }

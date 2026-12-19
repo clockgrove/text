@@ -128,6 +128,18 @@ function cached(game: Game, token: string): PrivateGameAnswer | undefined {
 
 const UNKNOWN_GAME = "No game with that id is open on this server.";
 
+/**
+ * A guest game's token lives only in the server that started it and is never written anywhere, so a guest
+ * game ends when the MCP server restarts (owner's decision of 2026-12-19): its id, sent with no token to a
+ * server that does not hold the game, gets this fixed answer.
+ */
+const GUEST_GAME_ENDED: View = {
+  outcome: "ended",
+  code: "guest-game-ended",
+  message: "That guest game ended when the server restarted. Start a new game to play again.",
+  reason: "That guest game ended when the server restarted. Start a new game to play again.",
+};
+
 function failure(code: string, reason: string, facts?: View["facts"]): View {
   return facts === undefined
     ? { outcome: "impossible", message: reason, code, reason }
@@ -295,7 +307,7 @@ export class Games {
   ): Promise<Rendered> {
     const known = this.#games.get(gameId);
     const token = playerToken ?? known?.guestToken;
-    if (token === undefined) return render(failure("unknown-game", UNKNOWN_GAME));
+    if (token === undefined) return render(GUEST_GAME_ENDED);
     const game = known ?? { names: new Names() };
     try {
       const rendered = await run(game, token);
