@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Journey host</title>
+    <style>
+      iframe { width: 100%; height: 640px; border: 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Journey host</h1>
+      <form id="connect">
+        <label>Player token <input id="host-token" type="password" autocomplete="off" /></label>
+        <button type="submit">Connect</button>
+      </form>
+      <p>Linked view: <span id="host-ui"></span></p>
+      <h2>Tools the model sees</h2>
+      <ul id="host-model-tools"></ul>
+      <h2>Tools the model called</h2>
+      <ul id="host-calls"></ul>
+      <h2>Messages posted to the chat</h2>
+      <ul id="host-messages"></ul>
+      <h2>Model context</h2>
+      <ul id="host-context"></ul>
+      <h2>Host errors</h2>
+      <ul id="host-errors"></ul>
+      <div id="app-slot"></div>
+    </main>
+    <script type="module" src="./host.ts"></script>
+  </body>
+</html>

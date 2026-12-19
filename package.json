@@ -16,7 +16,7 @@
     "test": "vitest run --config vitest.config.ts",
     "build": "tsc --project tsconfig.build.json && vite build",
     "dev": "node tools/dev.mjs",
-    "journeys": "playwright test"
+    "journeys": "vite build && playwright test"
   },
   "dependencies": {
     "@clockgrove/client": "0.4.0",
