@@ -41,7 +41,7 @@ export async function world(
 
 /** An MCP client of the HTTP server at `url`, sending `token` as a bearer when given. */
 export async function connectHttp(url: string, token?: string): Promise<Client> {
-  const client = new Client({ name: "clockgrove-text-test", version: "0.0.0" });
+  const client = new Client({ name: "clockgrove-mcp-test", version: "0.0.0" });
   await client.connect(
     new StreamableHTTPClientTransport(
       new URL(url),
@@ -58,7 +58,7 @@ export async function connectStdio(origin: string, cwd: string): Promise<Client>
     if (value !== undefined && key !== "CLOCKGROVE_TOKEN") env[key] = value;
   }
   env.HOME = cwd;
-  const client = new Client({ name: "clockgrove-text-test", version: "0.0.0" });
+  const client = new Client({ name: "clockgrove-mcp-test", version: "0.0.0" });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,

@@ -1,17 +1,30 @@
 #!/usr/bin/env node
-// clockgrove-text --origin <url> [--http <port> [--host <host>]]: the MCP server, over stdio by default.
+// clockgrove-mcp --origin <url> [--http <port> [--host <host>]]: the MCP server, over stdio by default.
 import { parseArgs } from "node:util";
 import { runStdio, startHttpServer } from "./server.ts";
 
-const USAGE = "usage: clockgrove-text --origin <url> [--http <port> [--host <host>]]\n";
+const USAGE = "usage: clockgrove-mcp --origin <url> [--http <port> [--host <host>]]\n";
 
 const { values } = parseArgs({
   options: {
     origin: { type: "string" },
     http: { type: "string" },
     host: { type: "string" },
+    help: { type: "boolean", short: "h" },
   },
 });
+if (values.help) {
+  process.stdout.write(`${USAGE}
+  --origin <url>   the origin of the world to play
+  --http <port>    serve streamable HTTP on this port instead of stdio
+  --host <host>    the host to bind with --http
+  -h, --help       print this help
+
+  CLOCKGROVE_ORIGIN  stands in for --origin
+  CLOCKGROVE_TOKEN   a player's own token (stdio only)
+`);
+  process.exit(0);
+}
 const origin = values.origin ?? process.env.CLOCKGROVE_ORIGIN;
 if (origin === undefined || origin === "") {
   process.stderr.write(USAGE);
@@ -26,5 +39,5 @@ if (values.http === undefined) {
     process.exit(2);
   }
   const { url } = await startHttpServer({ origin, port, host: values.host });
-  process.stderr.write(`clockgrove-text listening on ${url}\n`);
+  process.stderr.write(`clockgrove-mcp listening on ${url}\n`);
 }

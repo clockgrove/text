@@ -1,6 +1,6 @@
 # Clockgrove text development instructions
 
-This repository is Clockgrove's text play: a public, MIT-licensed MCP server, and later a web chat page, through which a player looks, moves, talks and acts in a world through text alone. Call it the MCP server (or the web page), not a client: to the engine it is a client, but to the player and their harness it is a server. Tokens come from the game's identity provider: it issues none and signs no one in. The owner tools live in [clockgrove/console](https://github.com/clockgrove/console) and the 3D player client in [clockgrove/threejs](https://github.com/clockgrove/threejs); do not add them here.
+This repository is Clockgrove's text play: a public, MIT-licensed MCP server, published on npm as `@clockgrove/mcp`, and later a web chat page, through which a player looks, moves, talks and acts in a world through text alone. Call it the MCP server (or the web page), not a client: to the engine it is a client, but to the player and their harness it is a server. Tokens come from the game's identity provider: it issues none and signs no one in. The owner tools live in [clockgrove/console](https://github.com/clockgrove/console) and the 3D player client in [clockgrove/threejs](https://github.com/clockgrove/threejs); do not add them here.
 
 ## The engine boundary
 
@@ -30,4 +30,5 @@ This repository is Clockgrove's text play: a public, MIT-licensed MCP server, an
 - `pnpm exec clockgrove world dev --pack test/world/pack --port 0`: a local world (PostgreSQL 18 with pgvector on `PATH`).
 - `pnpm check`: Biome, the dependency boundary, type-check.
 - `pnpm test`: the tests in `test/`.
-- `pnpm build`: the compiled client in `dist/`.
+- `pnpm build`: the compiled MCP server in `dist/`.
+- `node tools/release.mjs dry-run <dir>`: build, pack and `npm publish --dry-run` the package. `.github/workflows/release.yml` publishes it after a merge that raised the version.
